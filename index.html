@@ -778,6 +778,27 @@ video.scan { width: 100%; border-radius: var(--radius); background: #000; aspect
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
+/* ═════════════════════════ 程式導讀（白話版）═════════════════════════
+ * 這個檔案就是整個網站：HTML（畫面骨架）＋ CSS（樣式）＋ JavaScript（下面的程式）。
+ * kinmen-rwa/scripts/build-web.mjs 會把合約地址與 ABI 填進來，輸出成 web/index.html。
+ *
+ * 兩種執行模式（同一套畫面，只換掉「跟鏈溝通」的那一層）：
+ *   DemoChain：展示模式。找不到已部署的合約時使用，用 JavaScript 照合約規則模擬，資料存在瀏覽器。
+ *   EvmChain ：鏈上模式。用 ethers.js 呼叫真正部署在 Sepolia／本機鏈的四個合約，每個動作都是一筆交易。
+ *
+ * 資料流程：refresh() 向鏈讀取最新狀態 → app.snap（快照）→ derive() 整理成每瓶一列 → render() 依目前頁面重畫。
+ * 使用者按按鈕 → handleAction() → act() 送出交易 → 成功後 refresh() → 畫面自動更新。
+ *
+ * 名詞小抄：
+ *   NFT／ERC-721  每瓶酒一個獨一無二的代幣編號（Token ID），代表這瓶酒的產權。
+ *   KB 幣／ERC-20 平台用的測試幣；「平台帳戶」是存在 KinmenBank 合約裡的餘額，像存摺。
+ *   SUN 訊息       NFC 標籤每次感應產生的一次性網址：picc_data（加密的晶片編號＋計數器）、cmac（防偽碼）、tt（封條狀態）。
+ *   CMAC           用 AES 金鑰算出的 8 bytes 驗證碼，網址被改動任何一個字就對不上。
+ *   計數器          標籤每被感應一次就加 1；比上次記錄的小或相等 = 有人拿舊網址重送（重放攻擊）。
+ *   uidHash        晶片編號經 HMAC 雜湊後的「指紋」，鏈上只存這個，不存晶片編號本身。
+ *   託管            錢或 NFT 先交給合約保管，條件達成才放行，取代傳統的第三方中間人。
+ *   WebHID         讓網頁直接讀 USB 讀卡機（IC-02）的瀏覽器功能，只有電腦版 Chrome／Edge 支援。
+ * ═══════════════════════════════════════════════════════════════════ */
 "use strict";
 /* ════════════════════════ 設定 ════════════════════════ */
 const CONFIG = {
@@ -1021,6 +1042,8 @@ function explain(e) {
 }
 
 /* ════════════════════════ 展示模式：以 JavaScript 重現合約規則 ════════════════════════ */
+// 【白話】展示模式的「假區塊鏈」：把四個合約的規則用 JavaScript 重寫一次（錯誤名稱也和合約一樣），
+//         讓沒有錢包、沒有測試幣的人也能完整體驗買賣、競標、驗真；資料存在瀏覽器的 localStorage。
 class DemoChain {
   constructor() {
     this.kind = "demo";
@@ -1266,6 +1289,7 @@ class DemoChain {
 }
 
 /* ════════════════════════ 鏈上模式：ethers v6 呼叫真實合約 ════════════════════════ */
+// 【白話】鏈上模式：用 ethers.js 連到真正的合約。讀資料（view 函式）免費，寫資料（交易）要錢包簽名並付 Gas。
 class EvmChain {
   constructor(chainId, dep, provider) {
     this.kind = "evm";
@@ -1517,6 +1541,7 @@ const app = { chain: null, snap: null, view: "market", category: "ALL", openToke
 function settings() { return store.get("kinmen-rwa-settings-v1", {}); }
 function currentDeployment(chainId) { const o = settings().overrides?.[chainId]; return o?.rwa ? o : CONFIG.deployments[chainId]; }
 
+// 【白話】把鏈上分散的資料（酒瓶、掛單、競標、出價、成交）整理成「每瓶一列」，畫面上所有卡片和表格都從這裡取資料。
 function derive() {
   const s = app.snap; if (!s) return [];
   const now = nowSec();
@@ -1578,6 +1603,7 @@ function saleCell(r) {
 }
 
 /* ════════════════════════ 渲染 ════════════════════════ */
+// 【白話】總指揮：依照目前在哪一頁（app.view）呼叫對應的畫面函式。任何資料變動後都會重新呼叫一次。
 function render() {
   if (!app.snap) return;
   renderHeader(); renderSide();
@@ -1655,6 +1681,7 @@ const F = { status: "all", pmin: "", pmax: "", vmin: "", vmax: "", seal: new Set
 const locOf = (r) => String(r.cellar).split(/\s+/)[0];
 const sealOf = (r) => r.frozen ? "凍結" : r.status === 2 ? "提領中" : "封條完好";
 const statusOf = (r) => r.listing ? "fixed" : r.auction ? "auction" : "none";
+// 【白話】市場「物品」分頁的篩選與排序：搜尋字、狀態、價格、系列、年份、恆溫倉、封條狀態，全部條件都符合才顯示。
 function filteredRows() {
   const q = $("#searchInput").value.trim().toLowerCase(), sort = $("#sortSelect").value;
   const n = (x) => (x === "" || x == null ? null : Number(x));
@@ -1696,6 +1723,7 @@ function onFilterInput(ev) {
   renderGrid();
 }
 function clearFilters() { Object.assign(F, { status: "all", pmin: "", pmax: "", vmin: "", vmax: "" }); F.seal.clear(); F.locs.clear(); app.category = "ALL"; renderFilters(); renderGrid(); }
+// 【白話】產生一張酒瓶卡片：照片、名稱、目前價格；滑鼠移上去時底部變成「立即購買／參與競標」。
 function nftCard(r) {
   const badge = r.frozen ? `<span class="nft-badge frozen"><span class="dot"></span>凍結</span>` : r.status === 2 ? `<span class="nft-badge pending"><span class="dot"></span>提領中</span>` : "";
   let price = `<span class="v none">未上架</span>`, sub = r.lastSale ? `上次成交 ${kb(r.lastSale.price)}` : r.offers[0] ? `最高出價 ${kb(r.offers[0].amount)}` : `${r.vintage}・${esc(r.category)}`;
@@ -1780,6 +1808,7 @@ function renderActivity() {
   $("#actFilters").innerHTML = Object.entries(ACT_KINDS).map(([k, l]) => `<button class="chip" type="button" data-actk="${k}" aria-pressed="${app.actKind === k}">${l}</button>`).join("");
   $("#activityBody").innerHTML = actTable(activityRows(app.actKind));
 }
+// 【白話】「分析」分頁的成交價走勢圖：讀取所有 Sale 事件（實價登錄），橫軸時間、縱軸成交價，不同顏色代表直購／競標／收購。
 function drawSalesChart() {
   const box = $("#salesChart"); if (!box) return;
   const now = nowSec(), days = app.range, from = days ? now - days * 86400 : 0;
@@ -1944,6 +1973,7 @@ function openBottle(id) {
   scrollTo({ top: 0 });
 }
 function itemBack() { app.openToken = null; switchView("market"); }
+// 【白話】單瓶頁面（網址 #item/編號）：左邊照片，右邊價格區與按鈕；按鈕會依「你是不是持有人」和「這瓶在掛單、競標或未上架」而不同。
 function renderItem() {
   const id = app.openToken; if (id == null) return;
   const ae = document.activeElement;
@@ -2055,6 +2085,7 @@ function redeemForm(id) {
 }
 
 /* ════════════════════════ 交易動作 ════════════════════════ */
+// 【白話】所有交易的共同入口：顯示「處理中」→ 送出交易 → 成功顯示綠色提示、失敗把合約錯誤翻成中文 → 重新讀取資料。
 async function act(label, fn) {
   if (app.busy) return;
   app.busy = true;
@@ -2292,6 +2323,10 @@ async function tagNumberOf(b) {
   for (let n = 1; n <= 64; n++) if ((await Sun.uidHash(demoUid(n), DEMO_KEYS.salt)) === b.uidHash) return n;
   return 0;
 }
+// 【白話】驗真流程（對應「NFC 驗真」頁的每個步驟）：
+//   1. 解析網址裡的 picc_data、cmac、tt　2. 用金鑰解密 picc_data，得到晶片編號與計數器
+//   3. 重算 CMAC 是否和網址裡的一致（不一致 = 偽造或被改過）　4. 計數器是否比上次大（不是 = 複製的舊網址）
+//   5. tt 封條狀態是否完好　6. 用 uidHash 找到對應的 NFT，顯示這是哪一瓶
 async function handleSunInput(text, keys = demoKeys) {
   switchView("verify");
   const box = $("#verifyResult");
@@ -2361,6 +2396,7 @@ async function mintNewTag() {
   }
   toast("展示標籤已用完", "warn");
 }
+// 【白話】倉儲管理者的「入庫鑄造」：先驗證標籤（真品且封條完好才可以），再把酒款資料連同驗證證明送到合約鑄造 NFT。
 async function mintSubmit() {
   if (!needMe()) return;
   const to = $("#mintTo").value.trim();
@@ -2457,6 +2493,7 @@ async function cardTap(uid4, info, tt = "CC") {
   store.set(key, next);
   return Sun.simulate(cardTagUid(uid4), next, demoKeys, tt);
 }
+// 【白話】USB 讀卡機讀到卡片時：在「營運後台」→ 產生入庫用的 SUN；在「NFC 驗真」→ 跑完整驗證；在其他頁 → 直接打開這張卡綁定的那瓶酒。
 async function onCardTap(uid4, hex) {
   if (!app.snap || !Sun.available) return;
   const tag = `卡號 <b class="mono">${hex}</b>`;
@@ -2503,6 +2540,7 @@ function renderReaderState(on, name) {
 const VIEWS = ["market", "vault", "bank", "verify", "admin", "item"];
 const MTABS = ["items", "activity", "analytics", "about"];
 function setHash(h) { try { if (location.hash !== `#${h}`) history.pushState(null, "", `#${h}`); } catch { /* 部分內嵌環境不允許 */ } }
+// 【白話】切換頁面（市場、酒庫、帳戶、驗真、後台、單瓶頁），同時更新網址的 #hash，讓瀏覽器的上一頁／下一頁和分享連結都能用。
 function switchView(v, opts = {}) {
   if (v === "registry") { v = "market"; app.mtab = "analytics"; }
   if (v !== "item") { app.openToken = null; app.offerOpen = false; }
@@ -2587,6 +2625,7 @@ function bindEvents() {
   window.addEventListener("hashchange", () => routeFromHash());
   setInterval(() => { for (const el of $$("[data-countdown]")) el.textContent = countdown(Number(el.dataset.countdown)); }, 1000);
 }
+// 【白話】網頁打開時第一個執行：套用主題 → 綁定按鈕事件 → 判斷要用展示模式還是鏈上模式 → 讀資料 → 依網址開啟對應頁面。
 async function boot() {
   let theme = "dark"; try { theme = localStorage.getItem("kinmen-rwa-theme") || "dark"; } catch { /* 預設深色 */ }
   setTheme(theme);
