@@ -549,7 +549,7 @@ video.scan { width: 100%; border-radius: var(--radius); background: #000; aspect
   </a>
   <label class="top-search"><svg class="i"><use href="#i-search"/></svg><input id="topSearch" type="search" placeholder="搜尋酒款、年份、倉位或 Token 編號" autocomplete="off"></label>
   <span class="spacer"></span>
-  <button id="kbChip" class="kb-chip" type="button" title="平台帳戶餘額（入金／提款）"><svg class="i"><use href="#i-coin"/></svg><span class="lbl">KB</span><span id="kbBalance" class="num">—</span></button>
+  <button id="kbChip" class="kb-chip" type="button" title="KB 總資產（錢包＋平台帳戶）"><svg class="i"><use href="#i-coin"/></svg><span class="lbl">KB</span><span id="kbBalance" class="num">—</span></button>
   <button id="connectBtn" class="btn primary" type="button"><svg class="i"><use href="#i-wallet"/></svg><span id="connectLabel">連接錢包</span></button>
   <button id="acctBtn" class="acct-btn" type="button" aria-haspopup="true" aria-expanded="false"><span class="av"></span><span class="nm" id="acctName">帳戶</span></button>
 </header>
@@ -702,6 +702,7 @@ video.scan { width: 100%; border-radius: var(--radius); background: #000; aspect
         <div style="margin-bottom:12px"><h1 class="section-title">台幣入金（模擬）</h1><p class="section-lead">匯新台幣給平台，出納確認收到款項後，合約依匯率直接發行 KB 幣給您。匯率在送單當下鎖定；匯款帳號末五碼只以雜湊上鏈，不公開。</p></div>
         <div class="banner" style="margin-bottom:14px"><svg class="i"><use href="#i-alert"/></svg><p><b>專題展示用，不收真的錢。</b>本頁只模擬「台幣入金 → 發行 KB」的流程，請勿實際匯款。實際向他人收取新台幣並發行代幣，須依洗錢防制法向金管會完成虛擬資產服務業者（VASP）登記，並做身分驗證（KYC）。</p></div>
         <div id="twdMissing"></div>
+        <div id="twdMode"></div>
         <div class="twd-grid">
           <div class="card card-pad" style="display:flex;flex-direction:column;gap:12px">
             <h2 class="label" style="margin:0">申請入金</h2>
@@ -713,6 +714,7 @@ video.scan { width: 100%; border-radius: var(--radius); background: #000; aspect
             <label class="label" for="twdLast5">匯出帳號末五碼</label>
             <input id="twdLast5" class="mono" inputmode="numeric" maxlength="5" placeholder="例如 12345" aria-label="匯出帳號末五碼" style="padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--sunken);font-size:18px;letter-spacing:.2em">
             <dl class="kv" style="margin:0" id="twdQuote"></dl>
+            <p class="muted" id="twdMyKb" style="margin:0;font-size:12.5px"></p>
             <button class="btn primary lg" type="button" data-action="twd-submit" id="twdSubmit">送出入金單</button>
           </div>
           <div class="card card-pad" style="display:flex;flex-direction:column;gap:12px">
@@ -725,7 +727,7 @@ video.scan { width: 100%; border-radius: var(--radius); background: #000; aspect
           </div>
         </div>
         <h2 class="label" style="margin:18px 0 8px">我的入金單</h2>
-        <div class="card" style="margin-bottom:16px"><div class="table-wrap"><table class="grid"><thead><tr><th>編號</th><th>送出時間</th><th class="r">金額</th><th class="r">可得 KB</th><th>狀態</th><th class="r">動作</th></tr></thead><tbody id="twdMine"></tbody></table></div></div>
+        <div class="card" style="margin-bottom:16px"><div class="table-wrap"><table class="grid"><thead><tr><th>編號</th><th>送出時間</th><th class="r">金額</th><th class="r">可得 KB</th><th>狀態</th><th>鏈上紀錄</th><th class="r">動作</th></tr></thead><tbody id="twdMine"></tbody></table></div></div>
         <div id="twdCashier" hidden>
           <h2 class="label" style="margin:18px 0 8px">出納審核</h2>
           <div class="card" style="margin-bottom:16px"><div class="table-wrap"><table class="grid"><thead><tr><th>編號</th><th>使用者</th><th class="r">金額</th><th class="r">發行 KB</th><th>送出時間</th><th>核對末五碼</th><th class="r">動作</th></tr></thead><tbody id="twdPending"></tbody></table></div></div>
@@ -735,7 +737,7 @@ video.scan { width: 100%; border-radius: var(--radius); background: #000; aspect
             <div class="card bank-card"><h3>櫃台開關</h3><p class="muted" style="margin:0;font-size:12.5px">暫停時不能送新單、不能確認入帳；使用者仍可取消、出納仍可退件。</p><div class="actions"><button class="btn small danger" type="button" data-action="twd-pause" id="twdPauseBtn">暫停櫃台</button></div></div>
           </div>
           <h2 class="label" style="margin:18px 0 8px">已處理的入金單</h2>
-          <div class="card"><div class="table-wrap"><table class="grid"><thead><tr><th>編號</th><th>使用者</th><th class="r">金額</th><th class="r">KB</th><th>結果</th><th>處理時間</th><th>出納</th></tr></thead><tbody id="twdDone"></tbody></table></div></div>
+          <div class="card"><div class="table-wrap"><table class="grid"><thead><tr><th>編號</th><th>使用者</th><th class="r">金額</th><th class="r">KB</th><th>結果</th><th>處理時間</th><th>出納</th><th>鏈上紀錄</th></tr></thead><tbody id="twdDone"></tbody></table></div></div>
         </div>
       </section>
 
@@ -1477,7 +1479,14 @@ class EvmChain {
   explorerAddr(a) { return this.net.explorer ? `${this.net.explorer}/address/${a}` : null; }
   /* ── 事件同步：分段讀取，避免公開 RPC 的區塊範圍限制 ── */
   async syncLogs() {
-    const latest = await this.provider.getBlockNumber();
+    // 【白話】同一時間只跑一個同步，避免定時輪詢和交易後的重新整理互相搶
+    if (this._syncing) return this._syncing;
+    this._syncing = this._syncLogs().finally(() => { this._syncing = null; });
+    return this._syncing;
+  }
+  async _syncLogs() {
+    // 直接問節點最新區塊：ethers 的 getBlockNumber 會快取幾秒，剛確認的交易會被漏掉
+    const latest = Number(await this.provider.send("eth_blockNumber", []));
     if (latest <= this.lastBlock) return false;
     let from = this.lastBlock + 1, chunk = CONFIG.logChunk, added = 0;
     while (from <= latest) {
@@ -1748,7 +1757,9 @@ function renderHeader() {
   const c = app.chain, me = app.snap.me;
   $("#modeChip").classList.toggle("live", c.kind === "evm");
   $("#modeText").textContent = c.kind === "evm" ? c.label : "展示模式";
-  $("#kbBalance").textContent = me ? nf.format(me.bank) : "—";
+  // 【白話】KB 總資產 = 錢包 + 平台帳戶；台幣入金發的 KB 會先到錢包，所以兩邊都要算進來
+  $("#kbBalance").textContent = me ? nf.format(Math.round((me.kb + me.bank) * 100) / 100) : "—";
+  $("#kbChip").title = me ? `KB 總資產：錢包 ${kb(me.kb)}＋平台帳戶 ${kb(me.bank)}（點一下入金／提款）` : "KB 資產";
   const sel = $("#identitySelect"), ids = c.identities;
   sel.hidden = !ids;
   if (ids && sel.options.length !== ids.length) sel.innerHTML = ids.map((x) => `<option value="${esc(x.key)}">${esc(x.name)}</option>`).join("");
@@ -1771,7 +1782,12 @@ function myEscrow(addr) {
     + s.auctions.filter((a) => !a.settled && same(a.highestBidder, addr)).reduce((n, a) => n + a.highestBid, 0);
 }
 const isMarketAcct = (a) => a === "MARKET" || same(a, app.snap?.marketAddress);
-function txLink(h) { const u = app.chain.explorerTx?.(h); return u ? `<a href="${u}" target="_blank" rel="noopener" class="mono">${short(h)}</a>` : `<span class="mono muted">${short(h)}</span>`; }
+function txLink(h) {
+  // 【白話】展示模式沒有上鏈，交易編號是程式隨機產生的，所以標成「模擬」，避免誤以為有鏈上紀錄
+  if (app.chain.kind === "demo") return `<span class="pill neutral" title="展示模式沒有上鏈，這是模擬的交易編號">模擬・未上鏈</span>`;
+  const u = app.chain.explorerTx?.(h);
+  return u ? `<a href="${u}" target="_blank" rel="noopener" class="mono">${short(h)}</a>` : `<span class="mono muted" title="本機鏈沒有區塊瀏覽器">${short(h)}</span>`;
+}
 function renderSide() {
   const me = app.snap.me, rows = derive();
   const mineCount = me ? rows.filter(isMine).length : 0;
@@ -2029,10 +2045,20 @@ function renderTwd() {
   const s = app.snap, D = s.desk, me = s.me, c = app.chain;
   $("#twdMissing").innerHTML = D.available ? "" : `<div class="banner" style="margin-bottom:14px">${icon("alert")}<p>這個部署還沒有台幣入金櫃台合約。請用新版 <span class="mono">scripts/deploy.ts</span> 重新部署，或在「網路與合約設定」填入 KinmenTwdDesk 地址。</p></div>`;
   $("#twdSubmit").disabled = !D.available || D.paused;
+  $("#twdMode").innerHTML = c.kind === "demo"
+    ? `<div class="banner" style="margin-bottom:14px">${icon("alert")}<p><b>目前是展示模式，入金單沒有上鏈。</b>資料只存在這台電腦的瀏覽器裡（換電腦或清除資料就不見），表格中的交易編號標成「模擬」。部署到 Sepolia 後，每次送單、確認入帳、退件都是一筆真正的區塊鏈交易，可以點連結到 Etherscan 查證。</p></div>`
+    : `<div class="card card-pad" style="margin-bottom:14px;font-size:13px">鏈上模式：${esc(c.label)}。每張入金單的送出與處理都記錄在 KinmenTwdDesk 合約，「鏈上紀錄」欄可查交易。</div>`;
   if (!D.available) { for (const id of ["#twdMine", "#twdPending", "#twdDone"]) $(id).innerHTML = ""; $("#twdCashier").hidden = true; return; }
   $("#twdBank").innerHTML = `<b>收款帳戶（模擬）</b><br>銀行：金門示範銀行（代碼 000）<br>戶名：${esc(D.name)}<br>帳號：<span class="mono">0000-000-000000</span>　<span class="muted">請勿實際匯款</span>`;
   $("#twdQuick").innerHTML = [1000, 5000, 20000, 50000].map((v) => `<button class="chip" type="button" data-twdq="${v}">${twd(v)}</button>`).join("");
   updateTwdQuote();
+  $("#twdMyKb").innerHTML = me ? `您目前的 KB：錢包 <b>${kb(me.kb)}</b>・平台帳戶 <b>${kb(me.bank)}</b>。入帳後 KB 會先發到<b>錢包</b>，存入平台帳戶後才能拿去買酒。` : "";
+  // 自己的入金單剛被確認時跳出通知
+  const seenKey = `${c.kind}:${me?.address ?? ""}`;
+  app.twdSeen = app.twdSeen ?? {};
+  const doneMine = me ? D.orders.filter((o) => same(o.buyer, me.address) && o.status === 2).map((o) => o.id) : [];
+  if (app.twdSeen[seenKey]) for (const id of doneMine) if (!app.twdSeen[seenKey].includes(id)) { const o = D.orders[id - 1]; toast(`您的入金單 #${id} 已入帳：${kb(o.kb)} 已發到錢包`, "ok", 7000); }
+  app.twdSeen[seenKey] = doneMine;
   $("#twdTotal").textContent = twd(D.totalTwd);
   $("#twdIssued").textContent = kb(D.totalKb);
   const pend = D.orders.filter((o) => o.status === 1);
@@ -2043,9 +2069,15 @@ function renderTwd() {
     <dt>單筆金額</dt><dd>${twd(D.minTwd)} ～ ${twd(D.maxTwd)}</dd>
     <dt>待審核</dt><dd>${pend.length} 張</dd>
     <dt>狀態</dt><dd>${D.paused ? `<span style="color:var(--seal)">暫停中</span>` : "營業中"}</dd>`;
+  const txOf = {};
+  for (const e of s.events) {
+    if (e.name === "DepositRequested") (txOf[e.args.orderId] = txOf[e.args.orderId] ?? {}).req = e.txHash;
+    else if (["DepositConfirmed", "DepositRejected", "DepositCancelled"].includes(e.name)) (txOf[e.args.orderId] = txOf[e.args.orderId] ?? {}).done = e.txHash;
+  }
+  const txCell = (o) => { const t = txOf[o.id] ?? {}; return t.req ? `${txLink(t.req)}${t.done ? `<br>${txLink(t.done)}` : ""}` : "—"; };
   const st = (o) => `<span class="pill ${TWD_STATUS[o.status]?.[1] ?? "neutral"}">${TWD_STATUS[o.status]?.[0] ?? "—"}</span>${o.status === 3 && o.reason ? `<span class="muted" style="font-size:12px">　${esc(o.reason)}</span>` : ""}`;
   const mine = me ? D.orders.filter((o) => same(o.buyer, me.address)).reverse() : [];
-  $("#twdMine").innerHTML = !me ? `<tr><td colspan="6" class="empty">請先連接錢包或選擇身分</td></tr>` : mine.length ? mine.map((o) => `<tr><td class="mono">#${o.id}</td><td class="mono">${fmtTime(o.createdAt)}</td><td class="r price">${twd(o.twd)}</td><td class="r price">${kb(o.kb)}</td><td>${st(o)}</td><td class="r">${o.status === 1 ? `<button class="btn small" type="button" data-action="twd-cancel" data-id="${o.id}">取消</button>` : o.status === 2 ? `<button class="btn small" type="button" data-view="bank">存入平台帳戶</button>` : ""}</td></tr>`).join("") : `<tr><td colspan="6" class="empty">還沒有入金單</td></tr>`;
+  $("#twdMine").innerHTML = !me ? `<tr><td colspan="7" class="empty">請先連接錢包或選擇身分</td></tr>` : mine.length ? mine.map((o) => `<tr><td class="mono">#${o.id}</td><td class="mono">${fmtTime(o.createdAt)}</td><td class="r price">${twd(o.twd)}</td><td class="r price">${kb(o.kb)}</td><td>${st(o)}</td><td>${txCell(o)}</td><td class="r">${o.status === 1 ? `<button class="btn small" type="button" data-action="twd-cancel" data-id="${o.id}">取消</button>` : o.status === 2 ? `<button class="btn small" type="button" data-action="twd-deposit" data-id="${o.id}" ${me.kb > 0 ? "" : "disabled"}>存入平台帳戶</button>` : ""}</td></tr>`).join("") : `<tr><td colspan="7" class="empty">還沒有入金單</td></tr>`;
   const showCashier = D.isCashier || D.isAdmin;
   $("#twdCashier").hidden = !showCashier;
   if (!showCashier) return;
@@ -2053,7 +2085,7 @@ function renderTwd() {
   $("#twdPauseBtn").textContent = D.paused ? "恢復營業" : "暫停櫃台";
   $("#twdPending").innerHTML = pend.length ? pend.map((o) => `<tr><td class="mono">#${o.id}</td><td>${whoLabel(o.buyer)}</td><td class="r price">${twd(o.twd)}</td><td class="r price">${kb(o.kb)}</td><td class="mono">${fmtTime(o.createdAt)}</td><td><label class="twd-check"><input type="text" inputmode="numeric" maxlength="5" placeholder="末五碼" data-twdcheck="${o.id}" data-buyer="${o.buyer}" data-hash="${o.refHash}" aria-label="輸入銀行入帳的末五碼核對"><span data-twdres="${o.id}" class="muted">未核對</span></label></td><td class="r"><div class="actions" style="justify-content:flex-end"><button class="btn small good" type="button" data-action="twd-confirm" data-id="${o.id}" ${D.paused ? "disabled" : ""}>確認入帳</button><button class="btn small" type="button" data-action="twd-reject" data-id="${o.id}">退件</button></div></td></tr>`).join("") : `<tr><td colspan="7" class="empty">目前沒有待審核的入金單</td></tr>`;
   const done = D.orders.filter((o) => o.status !== 1).reverse().slice(0, 50);
-  $("#twdDone").innerHTML = done.length ? done.map((o) => `<tr><td class="mono">#${o.id}</td><td>${whoLabel(o.buyer)}</td><td class="r price">${twd(o.twd)}</td><td class="r price">${kb(o.kb)}</td><td>${st(o)}</td><td class="mono">${o.closedAt ? fmtTime(o.closedAt) : "—"}</td><td>${o.cashier ? whoLabel(o.cashier) : "—"}</td></tr>`).join("") : `<tr><td colspan="7" class="empty">尚無紀錄</td></tr>`;
+  $("#twdDone").innerHTML = done.length ? done.map((o) => `<tr><td class="mono">#${o.id}</td><td>${whoLabel(o.buyer)}</td><td class="r price">${twd(o.twd)}</td><td class="r price">${kb(o.kb)}</td><td>${st(o)}</td><td class="mono">${o.closedAt ? fmtTime(o.closedAt) : "—"}</td><td>${o.cashier ? whoLabel(o.cashier) : "—"}</td><td>${txCell(o)}</td></tr>`).join("") : `<tr><td colspan="8" class="empty">尚無紀錄</td></tr>`;
 }
 function renderRegistry() {
   const s = app.snap, sales = [...s.sales].reverse();
@@ -2287,12 +2319,18 @@ async function handleAction(btn) {
       if (!/^\d{5}$/.test(last5)) return toast("匯出帳號末五碼需為 5 位數字", "warn");
       return confirmBox(`確認送出入金單：匯款 <b>${twd(v)}</b>，出納確認後可得 <b>${kb(v * D.kbPerTwd)}</b>？<br><span class="muted">（模擬流程，請勿實際匯款）</span>`, async () => { if (await act("送出入金單", () => c.twdRequest(v, last5))) { $("#twdAmount").value = ""; $("#twdLast5").value = ""; } });
     }
+    case "twd-deposit": {
+      const o = app.snap.desk.orders[id - 1], me = app.snap.me;
+      const v = Math.min(o.kb, me.kb);
+      if (!(v > 0)) return toast("錢包裡沒有 KB 可以存入", "warn");
+      return act("存入平台帳戶", () => c.deposit(Math.floor(v * 1e6) / 1e6));
+    }
     case "twd-cancel": return confirmBox(`取消入金單 #${id}？`, () => act("取消入金單", () => c.twdCancel(id)));
     case "twd-confirm": {
       const o = app.snap.desk.orders[Number(id) - 1];
       const chk = $(`[data-twdcheck="${id}"]`)?.value.trim();
       const verified = chk && payRefHash(o.buyer, chk) === o.refHash;
-      return confirmBox(`確認已收到 <b>${twd(o.twd)}</b>，發行 <b>${kb(o.kb)}</b> 給 ${whoLabel(o.buyer)}？${verified ? "" : `<br><span style="color:var(--warn)">尚未核對末五碼，建議先在表格中輸入銀行入帳的末五碼。</span>`}`, () => act("確認入帳", () => c.twdConfirm(Number(id))));
+      return confirmBox(`確認已收到 <b>${twd(o.twd)}</b>，發行 <b>${kb(o.kb)}</b> 給 ${whoLabel(o.buyer)}？${verified ? "" : `<br><span style="color:var(--warn)">尚未核對末五碼，建議先在表格中輸入銀行入帳的末五碼。</span>`}`, async () => { if (await act("確認入帳", () => c.twdConfirm(Number(id)))) toast(`已發行 ${kb(o.kb)} 到 ${whoLabel(o.buyer)} 的錢包`, "ok", 6000); });
     }
     case "twd-reject": {
       let reason = "查無此筆匯款";
@@ -2765,8 +2803,10 @@ function setTheme(mode) {
   for (const b of $$("[data-theme-set]")) b.setAttribute("aria-pressed", String(b.dataset.themeSet === mode));
 }
 let refreshing = null;
+let refreshQueued = null;
 async function refresh() {
-  if (refreshing) return refreshing;
+  // 【白話】如果上一次讀取還沒結束（例如定時輪詢），就排隊再讀一次，避免剛送出的交易事件沒被讀到
+  if (refreshing) { refreshQueued = refreshQueued ?? refreshing.then(() => { refreshQueued = null; return refresh(); }); return refreshQueued; }
   refreshing = (async () => {
     try { if (app.chain.kind === "evm") await app.chain.syncLogs(); app.snap = await app.chain.snapshot(); render(); }
     catch (e) { console.warn(e); toast(`讀取鏈上資料失敗：${esc(e.shortMessage ?? e.message)}`, "err"); }
