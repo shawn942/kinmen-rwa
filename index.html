@@ -511,6 +511,15 @@ video.scan { width: 100%; border-radius: var(--radius); background: #000; aspect
 .twd-check { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; }
 .twd-check input { width: 88px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); font-family: var(--font-mono); }
 @media (max-width: 1100px) { .twd-grid { grid-template-columns: minmax(0, 1fr); } }
+/* ════ 發行者後台 ════ */
+.portal-tag { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--seal); color: #fff; margin-left: 8px; vertical-align: middle; }
+.tier-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.tier { border: 1px solid var(--line); border-radius: 14px; padding: 14px; background: var(--sunken); display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.tier b { font-size: 15px; }
+.tier.on { border-color: var(--accent); }
+.supply-bar { height: 10px; border-radius: 999px; background: var(--sunken); overflow: hidden; border: 1px solid var(--line); }
+.supply-bar span { display: block; height: 100%; background: var(--accent); }
+@media (max-width: 900px) { .tier-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 </head>
@@ -567,7 +576,7 @@ video.scan { width: 100%; border-radius: var(--radius); background: #000; aspect
   </div>
   <div><h4>連線與裝置</h4><div class="row"><span id="modeChip" class="mode-chip"><span class="dot"></span><span id="modeText">載入中</span></span><button id="readerChip" class="reader-chip" type="button" data-action="reader-toggle" title="USB 讀卡機（荣士 IC-02）：按一下連接或中斷"><span class="dot"></span><svg class="i"><use href="#i-card"/></svg><span class="lbl" id="readerText">讀卡機未連接</span></button></div></div>
   <div><h4>外觀</h4><div class="seg" id="themeSeg"><button type="button" data-theme-set="dark">深色</button><button type="button" data-theme-set="light">淺色</button><button type="button" data-theme-set="system">跟隨系統</button></div></div>
-  <div class="row"><button class="btn small" type="button" data-action="open-settings"><svg class="i"><use href="#i-gear"/></svg>網路與合約設定</button></div>
+  <div class="row"><button class="btn small" type="button" data-action="open-settings"><svg class="i"><use href="#i-gear"/></svg>網路與合約設定</button><a class="btn small" id="portalLink" href="issuer.html">KB 發行者後台 ↗</a></div>
 </div>
 
 <div class="shell">
@@ -578,7 +587,7 @@ video.scan { width: 100%; border-radius: var(--radius); background: #000; aspect
     <button type="button" data-view="twd"><svg class="i"><use href="#i-twd"/></svg>台幣入金</button>
     <button type="button" data-view="registry"><svg class="i"><use href="#i-chart"/></svg>實價登錄</button>
     <button type="button" data-view="verify"><svg class="i"><use href="#i-nfc"/></svg>NFC 驗真</button>
-    <button type="button" data-view="admin"><svg class="i"><use href="#i-shield"/></svg>營運後台</button>
+    <button type="button" data-view="admin"><svg class="i"><use href="#i-shield"/></svg>倉儲後台</button>
     <span style="flex:1"></span>
     <button type="button" id="settingsBtn"><svg class="i"><use href="#i-gear"/></svg>設定</button>
   </nav>
@@ -728,6 +737,7 @@ video.scan { width: 100%; border-radius: var(--radius); background: #000; aspect
         </div>
         <h2 class="label" style="margin:18px 0 8px">我的入金單</h2>
         <div class="card" style="margin-bottom:16px"><div class="table-wrap"><table class="grid"><thead><tr><th>編號</th><th>送出時間</th><th class="r">金額</th><th class="r">可得 KB</th><th>狀態</th><th>鏈上紀錄</th><th class="r">動作</th></tr></thead><tbody id="twdMine"></tbody></table></div></div>
+        <p class="muted" id="twdCashierNote" style="font-size:12.5px;margin:0 0 16px">出納審核在上游的「<a href="issuer.html#itwd">KB 發行者後台</a>」，與收藏家使用的交易網站分開。</p>
         <div id="twdCashier" hidden>
           <h2 class="label" style="margin:18px 0 8px">出納審核</h2>
           <div class="card" style="margin-bottom:16px"><div class="table-wrap"><table class="grid"><thead><tr><th>編號</th><th>使用者</th><th class="r">金額</th><th class="r">發行 KB</th><th>送出時間</th><th>核對末五碼</th><th class="r">動作</th></tr></thead><tbody id="twdPending"></tbody></table></div></div>
@@ -739,6 +749,31 @@ video.scan { width: 100%; border-radius: var(--radius); background: #000; aspect
           <h2 class="label" style="margin:18px 0 8px">已處理的入金單</h2>
           <div class="card"><div class="table-wrap"><table class="grid"><thead><tr><th>編號</th><th>使用者</th><th class="r">金額</th><th class="r">KB</th><th>結果</th><th>處理時間</th><th>出納</th><th>鏈上紀錄</th></tr></thead><tbody id="twdDone"></tbody></table></div></div>
         </div>
+      </section>
+
+      <section id="view-issuer" data-viewpanel="issuer" hidden>
+        <div style="margin-bottom:12px"><h1 class="section-title">KB 發行總覽</h1><p class="section-lead">上游發行者在這裡管理 KB 幣：目前發行多少、離上限還有多少、每一枚是從哪裡發出去的。總量上限寫在 KBCoin 合約裡，任何人都能查 totalSupply() 與 cap() 對帳。</p></div>
+        <div class="stats" id="isStats" style="margin-bottom:12px"></div>
+        <div class="card card-pad" style="margin-bottom:16px"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px"><span>已發行／上限</span><span id="isCapText" class="mono">—</span></div><div class="supply-bar"><span id="isCapBar" style="width:0"></span></div></div>
+        <div class="bank-grid">
+          <div class="card bank-card"><h3><svg class="i"><use href="#i-coin"/></svg>鑄造發行 KB</h3><p class="muted" style="margin:0;font-size:12.5px">需要 KBCoin 的鑄造權（MINTER_ROLE）。建議只用在活動獎勵或補發；一般發行請走台幣入金，讓每一枚 KB 都有對應的入金紀錄。</p><input id="isMintTo" class="mono" placeholder="收款地址 0x…" aria-label="收款地址" autocomplete="off" style="padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--sunken)"><div class="inline-form"><input id="isMintAmt" type="number" min="0" step="any" placeholder="KB 數量" aria-label="鑄造數量"><button class="btn small primary" type="button" data-action="is-mint">鑄造</button></div><p class="muted" id="isMintHint" style="margin:0;font-size:12.5px"></p></div>
+          <div class="card bank-card"><h3><svg class="i"><use href="#i-clock"/></svg>水龍頭（免費測試幣）</h3><dl class="kv" style="margin:0" id="isFaucetInfo"></dl><div class="inline-form"><input id="isFaucetAmt" type="number" min="0" step="1" placeholder="每次 KB" aria-label="每次發放"><input id="isFaucetHours" type="number" min="0" step="1" placeholder="冷卻（小時）" aria-label="冷卻小時"><button class="btn small" type="button" data-action="is-faucet">更新</button></div><div class="actions"><button class="btn small danger" type="button" data-action="is-faucet-off">關閉水龍頭</button></div><p class="muted" style="margin:0;font-size:12.5px">要模擬正式上線時把發放量設成 0，KB 就只能透過台幣入金取得。</p></div>
+          <div class="card bank-card"><h3><svg class="i"><use href="#i-shield"/></svg>目前帳號的權限</h3><div class="chips" id="isRoles"></div></div>
+        </div>
+        <h2 class="label" style="margin:18px 0 8px">發行紀錄</h2>
+        <div class="card"><div class="table-wrap"><table class="grid"><thead><tr><th>時間</th><th>來源</th><th>發給</th><th class="r">數量</th><th>鏈上紀錄</th></tr></thead><tbody id="isLog"></tbody></table></div></div>
+      </section>
+
+      <section id="view-itwd" data-viewpanel="itwd" hidden>
+        <div style="margin-bottom:12px"><h1 class="section-title">台幣入金審核</h1><p class="section-lead">出納核對銀行入帳後確認，合約鑄造 KB 給收藏家。核對末五碼時只在瀏覽器比對雜湊，末五碼本身不上鏈。（模擬流程，不收真的錢）</p></div>
+        <div id="itwdHost"></div>
+      </section>
+
+      <section id="view-platform" data-viewpanel="platform" hidden>
+        <div style="margin-bottom:12px"><h1 class="section-title">平台設定</h1><p class="section-lead">交易市場的手續費與緊急暫停、平台帳戶的黑名單與暫停、合規模式。這些屬於上游平台營運，和中游倉儲分開。</p></div>
+        <div class="card card-pad" style="margin-bottom:16px"><h2 class="label" style="margin:0 0 10px">三層角色分工</h2><div class="tier-grid" id="tierGrid"></div></div>
+        <div class="stats" id="platformStats" style="margin-bottom:16px"></div>
+        <div id="platformHost"></div>
       </section>
 
       <section id="view-item" data-viewpanel="item" hidden></section>
@@ -769,10 +804,10 @@ video.scan { width: 100%; border-radius: var(--radius); background: #000; aspect
       </section>
 
       <section id="view-admin" data-viewpanel="admin" hidden>
-        <div style="margin-bottom:12px"><h1 class="section-title">營運管理後台</h1><p class="section-lead">倉儲鑑定、出庫審核、凍結與合規設定。各功能依鏈上角色（AccessControl）開放。</p></div>
+        <div style="margin-bottom:12px"><h1 class="section-title">倉儲後台</h1><p class="section-lead">中游倉儲商家：入庫鑑定與 NFT 鑄造、實體出庫審核、凍結處理。發行 KB、台幣入金審核與平台設定由上游在「<a href="issuer.html">KB 發行者後台</a>」處理。</p></div>
         <div id="adminRoles" class="chips" style="margin-bottom:12px"></div>
         <div class="stats" id="adminStats" style="margin-bottom:16px"></div>
-        <div class="card card-pad" style="margin-bottom:16px;display:flex;flex-direction:column;gap:10px">
+        <div class="card card-pad" id="bankAdminCard" style="margin-bottom:16px;display:flex;flex-direction:column;gap:10px">
           <h2 class="label" style="margin:0">平台帳戶（KinmenBank）管理</h2>
           <div class="stats" id="bankAdminStats"></div>
           <div class="inline-form"><input id="blAddr" class="mono" placeholder="0x… 要列入或解除黑名單的地址" aria-label="黑名單地址" autocomplete="off"><button class="btn small danger" type="button" data-action="blacklist" data-value="1">列入黑名單</button><button class="btn small" type="button" data-action="blacklist" data-value="0">解除</button></div>
@@ -802,7 +837,7 @@ video.scan { width: 100%; border-radius: var(--radius); background: #000; aspect
           </form>
           <div class="actions"><button class="btn primary" type="button" data-action="mint-submit">驗證標籤並鑄造</button><span class="muted" id="mintHint" style="font-size:12.5px"></span></div>
         </div>
-        <div class="card card-pad" style="display:flex;flex-direction:column;gap:12px">
+        <div class="card card-pad" id="complianceCard" style="display:flex;flex-direction:column;gap:12px">
           <h2 class="label" style="margin:0">合規設定（年齡驗證，個資不上鏈）</h2>
           <div class="actions"><span id="complianceState" class="pill neutral">—</span><button class="btn small" type="button" data-action="toggle-compliance">切換合規模式</button></div>
           <div class="inline-form"><input id="ageAddr" class="mono" placeholder="0x… 已完成年齡驗證之地址" aria-label="地址"><button class="btn small good" type="button" data-action="age-verify" data-value="1">標記已驗證</button><button class="btn small" type="button" data-action="age-verify" data-value="0">撤銷</button></div>
@@ -823,7 +858,7 @@ video.scan { width: 100%; border-radius: var(--radius); background: #000; aspect
   <button type="button" data-view="bank"><svg class="i"><use href="#i-coin"/></svg>帳戶</button>
   <button type="button" data-view="twd"><svg class="i"><use href="#i-twd"/></svg>入金</button>
   <button type="button" data-view="verify"><svg class="i"><use href="#i-nfc"/></svg>驗真</button>
-  <button type="button" data-view="admin"><svg class="i"><use href="#i-shield"/></svg>後台</button>
+  <button type="button" data-view="admin"><svg class="i"><use href="#i-shield"/></svg>倉儲</button>
 </nav>
 
 <div id="overlay" class="overlay" hidden><div id="dialog" class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialogTitle"></div></div>
@@ -856,6 +891,9 @@ video.scan { width: 100%; border-radius: var(--radius); background: #000; aspect
  * ═══════════════════════════════════════════════════════════════════ */
 "use strict";
 /* ════════════════════════ 設定 ════════════════════════ */
+// 【白話】同一份程式有兩個入口：index.html 是交易網站（收藏家＋中游倉儲），issuer.html 是上游「KB 發行者後台」
+const PORTAL = /issuer\.html$/.test(location.pathname) || new URLSearchParams(location.search).get("portal") === "issuer" ? "issuer" : "main";
+const PORTAL_VIEWS = { main: ["market", "vault", "bank", "twd", "verify", "admin", "item"], issuer: ["issuer", "itwd", "platform"] };
 const CONFIG = {
   // 由 kinmen-rwa/scripts/build-web.mjs 依 deployments/*.json 自動填入；亦可於「設定」對話框覆寫
   deployments: {"31337":{"kb":"0x5FbDB2315678afecb367f032d93F642f64180aa3","rwa":"0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512","bank":"0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0","market":"0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9","desk":null,"deployBlock":0}},
@@ -869,7 +907,7 @@ const CONFIG = {
   logChunk: 9000,
   pollMs: 10000,
 };
-const ABI = {"KBCoin":["constructor(address admin)","error AccessControlBadConfirmation()","error AccessControlUnauthorizedAccount(address account, bytes32 neededRole)","error ECDSAInvalidSignature()","error ECDSAInvalidSignatureLength(uint256 length)","error ECDSAInvalidSignatureS(bytes32 s)","error ERC20InsufficientAllowance(address spender, uint256 allowance, uint256 needed)","error ERC20InsufficientBalance(address sender, uint256 balance, uint256 needed)","error ERC20InvalidApprover(address approver)","error ERC20InvalidReceiver(address receiver)","error ERC20InvalidSender(address sender)","error ERC20InvalidSpender(address spender)","error ERC2612ExpiredSignature(uint256 deadline)","error ERC2612InvalidSigner(address signer, address owner)","error FaucetAmountTooLarge(uint256 amount)","error FaucetCooldown(uint256 availableAt)","error InvalidAccountNonce(address account, uint256 currentNonce)","error InvalidShortString()","error StringTooLong(string str)","event Approval(address indexed owner, address indexed spender, uint256 value)","event EIP712DomainChanged()","event FaucetClaimed(address indexed to, uint256 amount)","event FaucetConfigUpdated(uint256 amount, uint256 cooldown)","event RoleAdminChanged(bytes32 indexed role, bytes32 indexed previousAdminRole, bytes32 indexed newAdminRole)","event RoleGranted(bytes32 indexed role, address indexed account, address indexed sender)","event RoleRevoked(bytes32 indexed role, address indexed account, address indexed sender)","event Transfer(address indexed from, address indexed to, uint256 value)","function DEFAULT_ADMIN_ROLE() view returns (bytes32)","function DOMAIN_SEPARATOR() view returns (bytes32)","function MAX_FAUCET_AMOUNT() view returns (uint256)","function MINTER_ROLE() view returns (bytes32)","function allowance(address owner, address spender) view returns (uint256)","function approve(address spender, uint256 value) returns (bool)","function balanceOf(address account) view returns (uint256)","function claim()","function decimals() view returns (uint8)","function eip712Domain() view returns (bytes1 fields, string name, string version, uint256 chainId, address verifyingContract, bytes32 salt, uint256[] extensions)","function faucetAmount() view returns (uint256)","function faucetCooldown() view returns (uint256)","function getRoleAdmin(bytes32 role) view returns (bytes32)","function grantRole(bytes32 role, address account)","function hasRole(bytes32 role, address account) view returns (bool)","function lastClaimAt(address) view returns (uint256)","function mint(address to, uint256 amount)","function name() view returns (string)","function nextClaimAt(address account) view returns (uint256)","function nonces(address owner) view returns (uint256)","function permit(address owner, address spender, uint256 value, uint256 deadline, uint8 v, bytes32 r, bytes32 s)","function renounceRole(bytes32 role, address callerConfirmation)","function revokeRole(bytes32 role, address account)","function setFaucet(uint256 amount, uint256 cooldown)","function supportsInterface(bytes4 interfaceId) view returns (bool)","function symbol() view returns (string)","function totalSupply() view returns (uint256)","function transfer(address to, uint256 value) returns (bool)","function transferFrom(address from, address to, uint256 value) returns (bool)"],"KinmenLiquorRWA":["constructor(address admin)","error AccessControlBadConfirmation()","error AccessControlUnauthorizedAccount(address account, bytes32 neededRole)","error BurnNotAllowed(uint256 tokenId)","error ECDSAInvalidSignature()","error ECDSAInvalidSignatureLength(uint256 length)","error ECDSAInvalidSignatureS(bytes32 s)","error ERC721IncorrectOwner(address sender, uint256 tokenId, address owner)","error ERC721InsufficientApproval(address operator, uint256 tokenId)","error ERC721InvalidApprover(address approver)","error ERC721InvalidOperator(address operator)","error ERC721InvalidOwner(address owner)","error ERC721InvalidReceiver(address receiver)","error ERC721InvalidSender(address sender)","error ERC721NonexistentToken(uint256 tokenId)","error InvalidAttestationSigner(address signer)","error InvalidShortString()","error InvalidVintage(uint16 vintage)","error NotActive(uint256 tokenId)","error NotEligible(address account)","error NotInVault(uint256 tokenId, uint8 status)","error NotRedemptionPending(uint256 tokenId)","error NotTokenOwner(uint256 tokenId, address caller)","error SeparationOfDutiesViolated(address account)","error SignatureExpired(uint64 deadline)","error StaleSunCounter(uint32 given, uint32 last)","error StringTooLong(string str)","error TokenFrozen(uint256 tokenId)","error TokenLocked(uint256 tokenId, uint8 status)","error UidAlreadyBound(bytes32 uidHash, uint256 tokenId)","error UidMismatch(uint256 tokenId)","error ZeroUidHash()","event AgeVerificationSet(address indexed account, bool verified)","event Approval(address indexed owner, address indexed approved, uint256 indexed tokenId)","event ApprovalForAll(address indexed owner, address indexed operator, bool approved)","event BatchMetadataUpdate(uint256 _fromTokenId, uint256 _toTokenId)","event BottleMinted(uint256 indexed tokenId, address indexed to, bytes32 indexed uidHash, uint16 vintage, string product, string cellar, string uri, uint32 sunCounter, address verifier)","event CellarUpdated(uint256 indexed tokenId, string cellar)","event ComplianceRequiredSet(bool required)","event EIP712DomainChanged()","event FrozenSet(uint256 indexed tokenId, bool frozen, string reason)","event MetadataUpdate(uint256 _tokenId)","event PhysicalVerified(uint256 indexed tokenId, uint32 sunCounter, bool intact, uint64 verifiedAt, address indexed verifier)","event Redeemed(uint256 indexed tokenId, address indexed holder, address indexed custodian, bytes32 deliveryRef)","event RedemptionCancelled(uint256 indexed tokenId, address indexed by, string reason)","event RedemptionRequested(uint256 indexed tokenId, address indexed requester, bytes32 deliveryRef)","event RoleAdminChanged(bytes32 indexed role, bytes32 indexed previousAdminRole, bytes32 indexed newAdminRole)","event RoleGranted(bytes32 indexed role, address indexed account, address indexed sender)","event RoleRevoked(bytes32 indexed role, address indexed account, address indexed sender)","event TamperAlert(uint256 indexed tokenId, uint32 sunCounter)","event Transfer(address indexed from, address indexed to, uint256 indexed tokenId)","event TrustedOperatorSet(address indexed operator, bool trusted)","function COMPLIANCE_ROLE() view returns (bytes32)","function CUSTODIAN_ROLE() view returns (bytes32)","function DEFAULT_ADMIN_ROLE() view returns (bytes32)","function MINTER_ROLE() view returns (bytes32)","function MINT_TYPEHASH() view returns (bytes32)","function RECEIPT_TYPEHASH() view returns (bytes32)","function VERIFIER_ROLE() view returns (bytes32)","function ageVerified(address) view returns (bool)","function approve(address to, uint256 tokenId)","function approveRedemption(uint256 tokenId)","function balanceOf(address owner) view returns (uint256)","function bottleOf(uint256 tokenId) view returns ((bytes32 uidHash, uint16 vintage, uint8 status, bool frozen, uint32 lastSunCounter, uint64 mintedAt, uint64 lastVerifiedAt, string product, string cellar))","function bottlesInRange(uint256 startId, uint256 count) view returns ((uint256 tokenId, address owner, (bytes32 uidHash, uint16 vintage, uint8 status, bool frozen, uint32 lastSunCounter, uint64 mintedAt, uint64 lastVerifiedAt, string product, string cellar) bottle, string uri, (address requester, uint64 requestedAt, bytes32 deliveryRef) redemption)[] views)","function cancelRedemption(uint256 tokenId)","function complianceRequired() view returns (bool)","function eip712Domain() view returns (bytes1 fields, string name, string version, uint256 chainId, address verifyingContract, bytes32 salt, uint256[] extensions)","function getApproved(uint256 tokenId) view returns (address)","function getRoleAdmin(bytes32 role) view returns (bytes32)","function grantRole(bytes32 role, address account)","function hasRole(bytes32 role, address account) view returns (bool)","function isApprovedForAll(address owner, address operator) view returns (bool)","function isEligible(address account) view returns (bool)","function isTradable(uint256 tokenId) view returns (bool)","function mintDigest((address to, bytes32 uidHash, uint16 vintage, string product, string cellar, string uri, uint32 sunCounter, uint64 deadline) req) view returns (bytes32)","function mintWithAttestation((address to, bytes32 uidHash, uint16 vintage, string product, string cellar, string uri, uint32 sunCounter, uint64 deadline) req, bytes signature) returns (uint256 tokenId)","function name() view returns (string)","function ownerOf(uint256 tokenId) view returns (address)","function receiptDigest((uint256 tokenId, bytes32 uidHash, uint32 sunCounter, bool intact, uint64 verifiedAt, uint64 deadline) r) view returns (bytes32)","function recordVerification((uint256 tokenId, bytes32 uidHash, uint32 sunCounter, bool intact, uint64 verifiedAt, uint64 deadline) r, bytes signature)","function redemptionOf(uint256 tokenId) view returns ((address requester, uint64 requestedAt, bytes32 deliveryRef))","function rejectRedemption(uint256 tokenId, string reason)","function renounceRole(bytes32 role, address callerConfirmation)","function requestRedemption(uint256 tokenId, bytes32 deliveryRef)","function revokeRole(bytes32 role, address account)","function safeTransferFrom(address from, address to, uint256 tokenId)","function safeTransferFrom(address from, address to, uint256 tokenId, bytes data)","function setAgeVerified(address account, bool verified)","function setApprovalForAll(address operator, bool approved)","function setComplianceRequired(bool required)","function setFrozen(uint256 tokenId, bool frozen, string reason)","function setTrustedOperator(address operator, bool trusted)","function supportsInterface(bytes4 interfaceId) view returns (bool)","function symbol() view returns (string)","function tokenOfUid(bytes32) view returns (uint256)","function tokenURI(uint256 tokenId) view returns (string)","function totalMinted() view returns (uint256)","function transferFrom(address from, address to, uint256 tokenId)","function trustedOperator(address) view returns (bool)","function updateCellar(uint256 tokenId, string cellar)"],"KinmenBank":["constructor(address token_, string name_, address admin)","error AccessControlBadConfirmation()","error AccessControlUnauthorizedAccount(address account, bytes32 neededRole)","error AccountBlacklisted(address account)","error EnforcedPause()","error ExpectedPause()","error InsufficientBalance(address account, uint256 balance, uint256 needed)","error InvalidRecipient(address to)","error ReentrancyGuardReentrantCall()","error SafeERC20FailedOperation(address token)","error ZeroAddress()","error ZeroAmount()","event BlacklistStatusChanged(address indexed user, bool status)","event Deposit(address indexed user, uint256 amount)","event Paused(address account)","event RoleAdminChanged(bytes32 indexed role, bytes32 indexed previousAdminRole, bytes32 indexed newAdminRole)","event RoleGranted(bytes32 indexed role, address indexed account, address indexed sender)","event RoleRevoked(bytes32 indexed role, address indexed account, address indexed sender)","event TransferInternal(address indexed from, address indexed to, uint256 amount)","event Unpaused(address account)","event Withdraw(address indexed user, uint256 amount)","function DEFAULT_ADMIN_ROLE() view returns (bytes32)","function MARKET_ROLE() view returns (bytes32)","function PAUSER_ROLE() view returns (bytes32)","function balanceOf(address account) view returns (uint256)","function bankName() view returns (string)","function collect(address from, uint256 amount)","function deposit(uint256 amount)","function getBalance() view returns (uint256 reserve, uint256 total)","function getRoleAdmin(bytes32 role) view returns (bytes32)","function grantRole(bytes32 role, address account)","function hasRole(bytes32 role, address account) view returns (bool)","function isBlacklisted(address) view returns (bool)","function pause()","function paused() view returns (bool)","function pay(address to, uint256 amount)","function renounceRole(bytes32 role, address callerConfirmation)","function revokeRole(bytes32 role, address account)","function setBlacklist(address account, bool status)","function supportsInterface(bytes4 interfaceId) view returns (bool)","function token() view returns (address)","function totalDeposit() view returns (uint256)","function transfer(address to, uint256 amount)","function unpause()","function withdraw(uint256 amount)"],"KinmenMarketplace":["constructor(address bank_, address nft, address admin)","error AccessControlBadConfirmation()","error AccessControlUnauthorizedAccount(address account, bytes32 neededRole)","error AuctionEnded(uint256 auctionId)","error AuctionHasBids(uint256 auctionId)","error AuctionNotActive(uint256 auctionId)","error AuctionNotEnded(uint256 auctionId, uint64 endAt)","error BidTooLow(uint256 minBid)","error EnforcedPause()","error ExpectedPause()","error FeeTooHigh(uint16 bps)","error InvalidDuration(uint64 duration)","error InvalidPrice()","error ListingNotActive(uint256 listingId)","error NotEligible(address account)","error NotOfferBuyer()","error NotSeller()","error NotTokenOwner(uint256 tokenId)","error NotTradable(uint256 tokenId)","error NothingToWithdraw()","error OfferExpired(uint256 offerId)","error OfferNotActive(uint256 offerId)","error PriceAboveMax(uint256 price, uint256 maxPrice)","error ReentrancyGuardReentrantCall()","error SelfPurchase()","error TokenInAuction(uint256 tokenId)","error ZeroAddress()","event AuctionCancelled(uint256 indexed auctionId)","event AuctionCreated(uint256 indexed auctionId, uint256 indexed tokenId, address indexed seller, uint256 reservePrice, uint64 endAt)","event AuctionExtended(uint256 indexed auctionId, uint64 newEndAt)","event AuctionSettled(uint256 indexed auctionId, address indexed winner, uint256 amount)","event AuctionVoided(uint256 indexed auctionId, address indexed bidder, uint256 refunded)","event BidPlaced(uint256 indexed auctionId, address indexed bidder, uint256 amount, uint64 endAt)","event BidRefunded(uint256 indexed auctionId, address indexed bidder, uint256 amount)","event FeeUpdated(uint16 oldBps, uint16 newBps)","event FeesWithdrawn(address indexed to, uint256 amount)","event Listed(uint256 indexed listingId, uint256 indexed tokenId, address indexed seller, uint256 price)","event ListingClosed(uint256 indexed listingId, uint256 indexed tokenId, address indexed seller)","event ListingPriceUpdated(uint256 indexed listingId, uint256 oldPrice, uint256 newPrice)","event OfferCancelled(uint256 indexed offerId)","event OfferMade(uint256 indexed offerId, uint256 indexed tokenId, address indexed buyer, uint256 amount, uint64 expiresAt)","event Paused(address account)","event RoleAdminChanged(bytes32 indexed role, bytes32 indexed previousAdminRole, bytes32 indexed newAdminRole)","event RoleGranted(bytes32 indexed role, address indexed account, address indexed sender)","event RoleRevoked(bytes32 indexed role, address indexed account, address indexed sender)","event Sale(uint8 indexed kind, uint256 indexed tokenId, address indexed buyer, address seller, uint256 price, uint256 fee, uint256 refId, uint64 timestamp)","event Unpaused(address account)","function DEFAULT_ADMIN_ROLE() view returns (bytes32)","function EXTENSION_WINDOW() view returns (uint64)","function MAX_DURATION() view returns (uint64)","function MAX_FEE_BPS() view returns (uint16)","function MIN_BID_INCREMENT_BPS() view returns (uint16)","function MIN_DURATION() view returns (uint64)","function PAUSER_ROLE() view returns (bytes32)","function acceptOffer(uint256 offerId)","function accruedFees() view returns (uint256)","function activeAuctionOf(uint256) view returns (uint256)","function activeListingOf(uint256) view returns (uint256)","function auctions(uint256) view returns (address seller, uint16 feeBps, bool settled, uint64 endAt, uint256 tokenId, uint256 reservePrice, address highestBidder, uint256 highestBid)","function auctionsInRange(uint256 startId, uint256 count) view returns ((address seller, uint16 feeBps, bool settled, uint64 endAt, uint256 tokenId, uint256 reservePrice, address highestBidder, uint256 highestBid)[] out)","function bank() view returns (address)","function bid(uint256 auctionId, uint256 amount)","function buy(uint256 listingId, uint256 maxPrice)","function cancelAuction(uint256 auctionId)","function cancelListing(uint256 listingId)","function cancelOffer(uint256 offerId)","function createAuction(uint256 tokenId, uint256 reservePrice, uint64 duration) returns (uint256 auctionId)","function feeBps() view returns (uint16)","function getRoleAdmin(bytes32 role) view returns (bytes32)","function grantRole(bytes32 role, address account)","function hasRole(bytes32 role, address account) view returns (bool)","function lastSalePrice(uint256) view returns (uint256)","function list(uint256 tokenId, uint256 price) returns (uint256 listingId)","function listings(uint256) view returns (address seller, uint16 feeBps, bool active, uint64 createdAt, uint256 tokenId, uint256 price)","function listingsInRange(uint256 startId, uint256 count) view returns ((address seller, uint16 feeBps, bool active, uint64 createdAt, uint256 tokenId, uint256 price)[] out)","function makeOffer(uint256 tokenId, uint256 amount, uint64 duration) returns (uint256 offerId)","function minNextBid(uint256 auctionId) view returns (uint256)","function nextAuctionId() view returns (uint256)","function nextListingId() view returns (uint256)","function nextOfferId() view returns (uint256)","function offers(uint256) view returns (address buyer, bool active, uint64 expiresAt, uint256 tokenId, uint256 amount)","function offersInRange(uint256 startId, uint256 count) view returns ((address buyer, bool active, uint64 expiresAt, uint256 tokenId, uint256 amount)[] out)","function pause()","function paused() view returns (bool)","function renounceRole(bytes32 role, address callerConfirmation)","function revokeRole(bytes32 role, address account)","function rwa() view returns (address)","function setFeeBps(uint16 newBps)","function settleAuction(uint256 auctionId)","function supportsInterface(bytes4 interfaceId) view returns (bool)","function totalSales() view returns (uint256)","function totalVolume() view returns (uint256)","function unpause()","function updatePrice(uint256 listingId, uint256 newPrice)","function withdrawFees(address to)"],"KinmenTwdDesk":["constructor(address kb_, string name_, uint256 kbPerTwd_, address admin)","error AccessControlBadConfirmation()","error AccessControlUnauthorizedAccount(address account, bytes32 neededRole)","error AmountOutOfRange(uint256 twdAmount, uint256 minTwd, uint256 maxTwd)","error CashierIsBuyer()","error EmptyPaymentRef()","error EnforcedPause()","error ExpectedPause()","error InvalidLimits(uint256 minTwd, uint256 maxTwd)","error NotOrderBuyer()","error OrderNotFound(uint256 orderId)","error OrderNotPending(uint256 orderId, uint8 status)","error RateOutOfRange(uint256 rate)","error TooManyPending(uint256 pending)","error UnsupportedChain(uint256 chainId)","error ZeroAddress()","event DepositCancelled(uint256 indexed orderId, address indexed buyer)","event DepositConfirmed(uint256 indexed orderId, address indexed buyer, uint256 twdAmount, uint256 kbAmount, address indexed cashier)","event DepositRejected(uint256 indexed orderId, address indexed buyer, string reason, address indexed cashier)","event DepositRequested(uint256 indexed orderId, address indexed buyer, uint256 twdAmount, uint256 kbAmount, bytes32 paymentRefHash)","event LimitsUpdated(uint256 minTwd, uint256 maxTwd)","event Paused(address account)","event RateUpdated(uint256 oldKbPerTwd, uint256 newKbPerTwd)","event RoleAdminChanged(bytes32 indexed role, bytes32 indexed previousAdminRole, bytes32 indexed newAdminRole)","event RoleGranted(bytes32 indexed role, address indexed account, address indexed sender)","event RoleRevoked(bytes32 indexed role, address indexed account, address indexed sender)","event Unpaused(address account)","function CASHIER_ROLE() view returns (bytes32)","function DEFAULT_ADMIN_ROLE() view returns (bytes32)","function MAX_KB_PER_TWD() view returns (uint256)","function MAX_PENDING() view returns (uint256)","function PAUSER_ROLE() view returns (bytes32)","function cancelDeposit(uint256 orderId)","function confirmDeposit(uint256 orderId)","function deskName() view returns (string)","function getRoleAdmin(bytes32 role) view returns (bytes32)","function grantRole(bytes32 role, address account)","function hasRole(bytes32 role, address account) view returns (bool)","function kb() view returns (address)","function kbPerTwd() view returns (uint256)","function maxTwd() view returns (uint256)","function minTwd() view returns (uint256)","function orderCount() view returns (uint256)","function orderOf(uint256 orderId) view returns ((address buyer, uint64 twdAmount, uint64 createdAt, uint64 closedAt, uint8 status, uint256 kbAmount, bytes32 paymentRefHash, address cashier))","function ordersInRange(uint256 start, uint256 count) view returns ((address buyer, uint64 twdAmount, uint64 createdAt, uint64 closedAt, uint8 status, uint256 kbAmount, bytes32 paymentRefHash, address cashier)[] out)","function pause()","function paused() view returns (bool)","function pendingCount(address) view returns (uint256)","function rejectDeposit(uint256 orderId, string reason)","function renounceRole(bytes32 role, address callerConfirmation)","function requestDeposit(uint256 twdAmount, bytes32 paymentRefHash) returns (uint256 orderId)","function revokeRole(bytes32 role, address account)","function setLimits(uint256 minTwd_, uint256 maxTwd_)","function setRate(uint256 newKbPerTwd)","function supportsInterface(bytes4 interfaceId) view returns (bool)","function totalKbIssued() view returns (uint256)","function totalTwdConfirmed() view returns (uint256)","function unpause()"]};
+const ABI = {"KBCoin":["constructor(address admin)","error AccessControlBadConfirmation()","error AccessControlUnauthorizedAccount(address account, bytes32 neededRole)","error ECDSAInvalidSignature()","error ECDSAInvalidSignatureLength(uint256 length)","error ECDSAInvalidSignatureS(bytes32 s)","error ERC20ExceededCap(uint256 increasedSupply, uint256 cap)","error ERC20InsufficientAllowance(address spender, uint256 allowance, uint256 needed)","error ERC20InsufficientBalance(address sender, uint256 balance, uint256 needed)","error ERC20InvalidApprover(address approver)","error ERC20InvalidCap(uint256 cap)","error ERC20InvalidReceiver(address receiver)","error ERC20InvalidSender(address sender)","error ERC20InvalidSpender(address spender)","error ERC2612ExpiredSignature(uint256 deadline)","error ERC2612InvalidSigner(address signer, address owner)","error FaucetAmountTooLarge(uint256 amount)","error FaucetCooldown(uint256 availableAt)","error InvalidAccountNonce(address account, uint256 currentNonce)","error InvalidShortString()","error StringTooLong(string str)","event Approval(address indexed owner, address indexed spender, uint256 value)","event EIP712DomainChanged()","event FaucetClaimed(address indexed to, uint256 amount)","event FaucetConfigUpdated(uint256 amount, uint256 cooldown)","event RoleAdminChanged(bytes32 indexed role, bytes32 indexed previousAdminRole, bytes32 indexed newAdminRole)","event RoleGranted(bytes32 indexed role, address indexed account, address indexed sender)","event RoleRevoked(bytes32 indexed role, address indexed account, address indexed sender)","event Transfer(address indexed from, address indexed to, uint256 value)","function DEFAULT_ADMIN_ROLE() view returns (bytes32)","function DOMAIN_SEPARATOR() view returns (bytes32)","function MAX_FAUCET_AMOUNT() view returns (uint256)","function MAX_SUPPLY() view returns (uint256)","function MINTER_ROLE() view returns (bytes32)","function allowance(address owner, address spender) view returns (uint256)","function approve(address spender, uint256 value) returns (bool)","function balanceOf(address account) view returns (uint256)","function cap() view returns (uint256)","function claim()","function decimals() view returns (uint8)","function eip712Domain() view returns (bytes1 fields, string name, string version, uint256 chainId, address verifyingContract, bytes32 salt, uint256[] extensions)","function faucetAmount() view returns (uint256)","function faucetCooldown() view returns (uint256)","function getRoleAdmin(bytes32 role) view returns (bytes32)","function grantRole(bytes32 role, address account)","function hasRole(bytes32 role, address account) view returns (bool)","function lastClaimAt(address) view returns (uint256)","function mint(address to, uint256 amount)","function name() view returns (string)","function nextClaimAt(address account) view returns (uint256)","function nonces(address owner) view returns (uint256)","function permit(address owner, address spender, uint256 value, uint256 deadline, uint8 v, bytes32 r, bytes32 s)","function renounceRole(bytes32 role, address callerConfirmation)","function revokeRole(bytes32 role, address account)","function setFaucet(uint256 amount, uint256 cooldown)","function supportsInterface(bytes4 interfaceId) view returns (bool)","function symbol() view returns (string)","function totalSupply() view returns (uint256)","function transfer(address to, uint256 value) returns (bool)","function transferFrom(address from, address to, uint256 value) returns (bool)"],"KinmenLiquorRWA":["constructor(address admin)","error AccessControlBadConfirmation()","error AccessControlUnauthorizedAccount(address account, bytes32 neededRole)","error BurnNotAllowed(uint256 tokenId)","error ECDSAInvalidSignature()","error ECDSAInvalidSignatureLength(uint256 length)","error ECDSAInvalidSignatureS(bytes32 s)","error ERC721IncorrectOwner(address sender, uint256 tokenId, address owner)","error ERC721InsufficientApproval(address operator, uint256 tokenId)","error ERC721InvalidApprover(address approver)","error ERC721InvalidOperator(address operator)","error ERC721InvalidOwner(address owner)","error ERC721InvalidReceiver(address receiver)","error ERC721InvalidSender(address sender)","error ERC721NonexistentToken(uint256 tokenId)","error InvalidAttestationSigner(address signer)","error InvalidShortString()","error InvalidVintage(uint16 vintage)","error NotActive(uint256 tokenId)","error NotEligible(address account)","error NotInVault(uint256 tokenId, uint8 status)","error NotRedemptionPending(uint256 tokenId)","error NotTokenOwner(uint256 tokenId, address caller)","error SeparationOfDutiesViolated(address account)","error SignatureExpired(uint64 deadline)","error StaleSunCounter(uint32 given, uint32 last)","error StringTooLong(string str)","error TokenFrozen(uint256 tokenId)","error TokenLocked(uint256 tokenId, uint8 status)","error UidAlreadyBound(bytes32 uidHash, uint256 tokenId)","error UidMismatch(uint256 tokenId)","error ZeroUidHash()","event AgeVerificationSet(address indexed account, bool verified)","event Approval(address indexed owner, address indexed approved, uint256 indexed tokenId)","event ApprovalForAll(address indexed owner, address indexed operator, bool approved)","event BatchMetadataUpdate(uint256 _fromTokenId, uint256 _toTokenId)","event BottleMinted(uint256 indexed tokenId, address indexed to, bytes32 indexed uidHash, uint16 vintage, string product, string cellar, string uri, uint32 sunCounter, address verifier)","event CellarUpdated(uint256 indexed tokenId, string cellar)","event ComplianceRequiredSet(bool required)","event EIP712DomainChanged()","event FrozenSet(uint256 indexed tokenId, bool frozen, string reason)","event MetadataUpdate(uint256 _tokenId)","event PhysicalVerified(uint256 indexed tokenId, uint32 sunCounter, bool intact, uint64 verifiedAt, address indexed verifier)","event Redeemed(uint256 indexed tokenId, address indexed holder, address indexed custodian, bytes32 deliveryRef)","event RedemptionCancelled(uint256 indexed tokenId, address indexed by, string reason)","event RedemptionRequested(uint256 indexed tokenId, address indexed requester, bytes32 deliveryRef)","event RoleAdminChanged(bytes32 indexed role, bytes32 indexed previousAdminRole, bytes32 indexed newAdminRole)","event RoleGranted(bytes32 indexed role, address indexed account, address indexed sender)","event RoleRevoked(bytes32 indexed role, address indexed account, address indexed sender)","event TamperAlert(uint256 indexed tokenId, uint32 sunCounter)","event Transfer(address indexed from, address indexed to, uint256 indexed tokenId)","event TrustedOperatorSet(address indexed operator, bool trusted)","function COMPLIANCE_ROLE() view returns (bytes32)","function CUSTODIAN_ROLE() view returns (bytes32)","function DEFAULT_ADMIN_ROLE() view returns (bytes32)","function MINTER_ROLE() view returns (bytes32)","function MINT_TYPEHASH() view returns (bytes32)","function RECEIPT_TYPEHASH() view returns (bytes32)","function VERIFIER_ROLE() view returns (bytes32)","function ageVerified(address) view returns (bool)","function approve(address to, uint256 tokenId)","function approveRedemption(uint256 tokenId)","function balanceOf(address owner) view returns (uint256)","function bottleOf(uint256 tokenId) view returns ((bytes32 uidHash, uint16 vintage, uint8 status, bool frozen, uint32 lastSunCounter, uint64 mintedAt, uint64 lastVerifiedAt, string product, string cellar))","function bottlesInRange(uint256 startId, uint256 count) view returns ((uint256 tokenId, address owner, (bytes32 uidHash, uint16 vintage, uint8 status, bool frozen, uint32 lastSunCounter, uint64 mintedAt, uint64 lastVerifiedAt, string product, string cellar) bottle, string uri, (address requester, uint64 requestedAt, bytes32 deliveryRef) redemption)[] views)","function cancelRedemption(uint256 tokenId)","function complianceRequired() view returns (bool)","function eip712Domain() view returns (bytes1 fields, string name, string version, uint256 chainId, address verifyingContract, bytes32 salt, uint256[] extensions)","function getApproved(uint256 tokenId) view returns (address)","function getRoleAdmin(bytes32 role) view returns (bytes32)","function grantRole(bytes32 role, address account)","function hasRole(bytes32 role, address account) view returns (bool)","function isApprovedForAll(address owner, address operator) view returns (bool)","function isEligible(address account) view returns (bool)","function isTradable(uint256 tokenId) view returns (bool)","function mintDigest((address to, bytes32 uidHash, uint16 vintage, string product, string cellar, string uri, uint32 sunCounter, uint64 deadline) req) view returns (bytes32)","function mintWithAttestation((address to, bytes32 uidHash, uint16 vintage, string product, string cellar, string uri, uint32 sunCounter, uint64 deadline) req, bytes signature) returns (uint256 tokenId)","function name() view returns (string)","function ownerOf(uint256 tokenId) view returns (address)","function receiptDigest((uint256 tokenId, bytes32 uidHash, uint32 sunCounter, bool intact, uint64 verifiedAt, uint64 deadline) r) view returns (bytes32)","function recordVerification((uint256 tokenId, bytes32 uidHash, uint32 sunCounter, bool intact, uint64 verifiedAt, uint64 deadline) r, bytes signature)","function redemptionOf(uint256 tokenId) view returns ((address requester, uint64 requestedAt, bytes32 deliveryRef))","function rejectRedemption(uint256 tokenId, string reason)","function renounceRole(bytes32 role, address callerConfirmation)","function requestRedemption(uint256 tokenId, bytes32 deliveryRef)","function revokeRole(bytes32 role, address account)","function safeTransferFrom(address from, address to, uint256 tokenId)","function safeTransferFrom(address from, address to, uint256 tokenId, bytes data)","function setAgeVerified(address account, bool verified)","function setApprovalForAll(address operator, bool approved)","function setComplianceRequired(bool required)","function setFrozen(uint256 tokenId, bool frozen, string reason)","function setTrustedOperator(address operator, bool trusted)","function supportsInterface(bytes4 interfaceId) view returns (bool)","function symbol() view returns (string)","function tokenOfUid(bytes32) view returns (uint256)","function tokenURI(uint256 tokenId) view returns (string)","function totalMinted() view returns (uint256)","function transferFrom(address from, address to, uint256 tokenId)","function trustedOperator(address) view returns (bool)","function updateCellar(uint256 tokenId, string cellar)"],"KinmenBank":["constructor(address token_, string name_, address admin)","error AccessControlBadConfirmation()","error AccessControlUnauthorizedAccount(address account, bytes32 neededRole)","error AccountBlacklisted(address account)","error EnforcedPause()","error ExpectedPause()","error InsufficientBalance(address account, uint256 balance, uint256 needed)","error InvalidRecipient(address to)","error ReentrancyGuardReentrantCall()","error SafeERC20FailedOperation(address token)","error ZeroAddress()","error ZeroAmount()","event BlacklistStatusChanged(address indexed user, bool status)","event Deposit(address indexed user, uint256 amount)","event Paused(address account)","event RoleAdminChanged(bytes32 indexed role, bytes32 indexed previousAdminRole, bytes32 indexed newAdminRole)","event RoleGranted(bytes32 indexed role, address indexed account, address indexed sender)","event RoleRevoked(bytes32 indexed role, address indexed account, address indexed sender)","event TransferInternal(address indexed from, address indexed to, uint256 amount)","event Unpaused(address account)","event Withdraw(address indexed user, uint256 amount)","function DEFAULT_ADMIN_ROLE() view returns (bytes32)","function MARKET_ROLE() view returns (bytes32)","function PAUSER_ROLE() view returns (bytes32)","function balanceOf(address account) view returns (uint256)","function bankName() view returns (string)","function collect(address from, uint256 amount)","function deposit(uint256 amount)","function getBalance() view returns (uint256 reserve, uint256 total)","function getRoleAdmin(bytes32 role) view returns (bytes32)","function grantRole(bytes32 role, address account)","function hasRole(bytes32 role, address account) view returns (bool)","function isBlacklisted(address) view returns (bool)","function pause()","function paused() view returns (bool)","function pay(address to, uint256 amount)","function renounceRole(bytes32 role, address callerConfirmation)","function revokeRole(bytes32 role, address account)","function setBlacklist(address account, bool status)","function supportsInterface(bytes4 interfaceId) view returns (bool)","function token() view returns (address)","function totalDeposit() view returns (uint256)","function transfer(address to, uint256 amount)","function unpause()","function withdraw(uint256 amount)"],"KinmenMarketplace":["constructor(address bank_, address nft, address admin)","error AccessControlBadConfirmation()","error AccessControlUnauthorizedAccount(address account, bytes32 neededRole)","error AuctionEnded(uint256 auctionId)","error AuctionHasBids(uint256 auctionId)","error AuctionNotActive(uint256 auctionId)","error AuctionNotEnded(uint256 auctionId, uint64 endAt)","error BidTooLow(uint256 minBid)","error EnforcedPause()","error ExpectedPause()","error FeeTooHigh(uint16 bps)","error InvalidDuration(uint64 duration)","error InvalidPrice()","error ListingNotActive(uint256 listingId)","error NotEligible(address account)","error NotOfferBuyer()","error NotSeller()","error NotTokenOwner(uint256 tokenId)","error NotTradable(uint256 tokenId)","error NothingToWithdraw()","error OfferExpired(uint256 offerId)","error OfferNotActive(uint256 offerId)","error PriceAboveMax(uint256 price, uint256 maxPrice)","error ReentrancyGuardReentrantCall()","error SelfPurchase()","error TokenInAuction(uint256 tokenId)","error ZeroAddress()","event AuctionCancelled(uint256 indexed auctionId)","event AuctionCreated(uint256 indexed auctionId, uint256 indexed tokenId, address indexed seller, uint256 reservePrice, uint64 endAt)","event AuctionExtended(uint256 indexed auctionId, uint64 newEndAt)","event AuctionSettled(uint256 indexed auctionId, address indexed winner, uint256 amount)","event AuctionVoided(uint256 indexed auctionId, address indexed bidder, uint256 refunded)","event BidPlaced(uint256 indexed auctionId, address indexed bidder, uint256 amount, uint64 endAt)","event BidRefunded(uint256 indexed auctionId, address indexed bidder, uint256 amount)","event FeeUpdated(uint16 oldBps, uint16 newBps)","event FeesWithdrawn(address indexed to, uint256 amount)","event Listed(uint256 indexed listingId, uint256 indexed tokenId, address indexed seller, uint256 price)","event ListingClosed(uint256 indexed listingId, uint256 indexed tokenId, address indexed seller)","event ListingPriceUpdated(uint256 indexed listingId, uint256 oldPrice, uint256 newPrice)","event OfferCancelled(uint256 indexed offerId)","event OfferMade(uint256 indexed offerId, uint256 indexed tokenId, address indexed buyer, uint256 amount, uint64 expiresAt)","event Paused(address account)","event RoleAdminChanged(bytes32 indexed role, bytes32 indexed previousAdminRole, bytes32 indexed newAdminRole)","event RoleGranted(bytes32 indexed role, address indexed account, address indexed sender)","event RoleRevoked(bytes32 indexed role, address indexed account, address indexed sender)","event Sale(uint8 indexed kind, uint256 indexed tokenId, address indexed buyer, address seller, uint256 price, uint256 fee, uint256 refId, uint64 timestamp)","event Unpaused(address account)","function DEFAULT_ADMIN_ROLE() view returns (bytes32)","function EXTENSION_WINDOW() view returns (uint64)","function MAX_DURATION() view returns (uint64)","function MAX_FEE_BPS() view returns (uint16)","function MIN_BID_INCREMENT_BPS() view returns (uint16)","function MIN_DURATION() view returns (uint64)","function PAUSER_ROLE() view returns (bytes32)","function acceptOffer(uint256 offerId)","function accruedFees() view returns (uint256)","function activeAuctionOf(uint256) view returns (uint256)","function activeListingOf(uint256) view returns (uint256)","function auctions(uint256) view returns (address seller, uint16 feeBps, bool settled, uint64 endAt, uint256 tokenId, uint256 reservePrice, address highestBidder, uint256 highestBid)","function auctionsInRange(uint256 startId, uint256 count) view returns ((address seller, uint16 feeBps, bool settled, uint64 endAt, uint256 tokenId, uint256 reservePrice, address highestBidder, uint256 highestBid)[] out)","function bank() view returns (address)","function bid(uint256 auctionId, uint256 amount)","function buy(uint256 listingId, uint256 maxPrice)","function cancelAuction(uint256 auctionId)","function cancelListing(uint256 listingId)","function cancelOffer(uint256 offerId)","function createAuction(uint256 tokenId, uint256 reservePrice, uint64 duration) returns (uint256 auctionId)","function feeBps() view returns (uint16)","function getRoleAdmin(bytes32 role) view returns (bytes32)","function grantRole(bytes32 role, address account)","function hasRole(bytes32 role, address account) view returns (bool)","function lastSalePrice(uint256) view returns (uint256)","function list(uint256 tokenId, uint256 price) returns (uint256 listingId)","function listings(uint256) view returns (address seller, uint16 feeBps, bool active, uint64 createdAt, uint256 tokenId, uint256 price)","function listingsInRange(uint256 startId, uint256 count) view returns ((address seller, uint16 feeBps, bool active, uint64 createdAt, uint256 tokenId, uint256 price)[] out)","function makeOffer(uint256 tokenId, uint256 amount, uint64 duration) returns (uint256 offerId)","function minNextBid(uint256 auctionId) view returns (uint256)","function nextAuctionId() view returns (uint256)","function nextListingId() view returns (uint256)","function nextOfferId() view returns (uint256)","function offers(uint256) view returns (address buyer, bool active, uint64 expiresAt, uint256 tokenId, uint256 amount)","function offersInRange(uint256 startId, uint256 count) view returns ((address buyer, bool active, uint64 expiresAt, uint256 tokenId, uint256 amount)[] out)","function pause()","function paused() view returns (bool)","function renounceRole(bytes32 role, address callerConfirmation)","function revokeRole(bytes32 role, address account)","function rwa() view returns (address)","function setFeeBps(uint16 newBps)","function settleAuction(uint256 auctionId)","function supportsInterface(bytes4 interfaceId) view returns (bool)","function totalSales() view returns (uint256)","function totalVolume() view returns (uint256)","function unpause()","function updatePrice(uint256 listingId, uint256 newPrice)","function withdrawFees(address to)"],"KinmenTwdDesk":["constructor(address kb_, string name_, uint256 kbPerTwd_, address admin)","error AccessControlBadConfirmation()","error AccessControlUnauthorizedAccount(address account, bytes32 neededRole)","error AmountOutOfRange(uint256 twdAmount, uint256 minTwd, uint256 maxTwd)","error CashierIsBuyer()","error EmptyPaymentRef()","error EnforcedPause()","error ExpectedPause()","error InvalidLimits(uint256 minTwd, uint256 maxTwd)","error NotOrderBuyer()","error OrderNotFound(uint256 orderId)","error OrderNotPending(uint256 orderId, uint8 status)","error RateOutOfRange(uint256 rate)","error TooManyPending(uint256 pending)","error UnsupportedChain(uint256 chainId)","error ZeroAddress()","event DepositCancelled(uint256 indexed orderId, address indexed buyer)","event DepositConfirmed(uint256 indexed orderId, address indexed buyer, uint256 twdAmount, uint256 kbAmount, address indexed cashier)","event DepositRejected(uint256 indexed orderId, address indexed buyer, string reason, address indexed cashier)","event DepositRequested(uint256 indexed orderId, address indexed buyer, uint256 twdAmount, uint256 kbAmount, bytes32 paymentRefHash)","event LimitsUpdated(uint256 minTwd, uint256 maxTwd)","event Paused(address account)","event RateUpdated(uint256 oldKbPerTwd, uint256 newKbPerTwd)","event RoleAdminChanged(bytes32 indexed role, bytes32 indexed previousAdminRole, bytes32 indexed newAdminRole)","event RoleGranted(bytes32 indexed role, address indexed account, address indexed sender)","event RoleRevoked(bytes32 indexed role, address indexed account, address indexed sender)","event Unpaused(address account)","function CASHIER_ROLE() view returns (bytes32)","function DEFAULT_ADMIN_ROLE() view returns (bytes32)","function MAX_KB_PER_TWD() view returns (uint256)","function MAX_PENDING() view returns (uint256)","function PAUSER_ROLE() view returns (bytes32)","function cancelDeposit(uint256 orderId)","function confirmDeposit(uint256 orderId)","function deskName() view returns (string)","function getRoleAdmin(bytes32 role) view returns (bytes32)","function grantRole(bytes32 role, address account)","function hasRole(bytes32 role, address account) view returns (bool)","function kb() view returns (address)","function kbPerTwd() view returns (uint256)","function maxTwd() view returns (uint256)","function minTwd() view returns (uint256)","function orderCount() view returns (uint256)","function orderOf(uint256 orderId) view returns ((address buyer, uint64 twdAmount, uint64 createdAt, uint64 closedAt, uint8 status, uint256 kbAmount, bytes32 paymentRefHash, address cashier))","function ordersInRange(uint256 start, uint256 count) view returns ((address buyer, uint64 twdAmount, uint64 createdAt, uint64 closedAt, uint8 status, uint256 kbAmount, bytes32 paymentRefHash, address cashier)[] out)","function pause()","function paused() view returns (bool)","function pendingCount(address) view returns (uint256)","function rejectDeposit(uint256 orderId, string reason)","function renounceRole(bytes32 role, address callerConfirmation)","function requestDeposit(uint256 twdAmount, bytes32 paymentRefHash) returns (uint256 orderId)","function revokeRole(bytes32 role, address account)","function setLimits(uint256 minTwd_, uint256 maxTwd_)","function setRate(uint256 newKbPerTwd)","function supportsInterface(bytes4 interfaceId) view returns (bool)","function totalKbIssued() view returns (uint256)","function totalTwdConfirmed() view returns (uint256)","function unpause()"]};
 const DEMO_KEYS = { meta: "4B4D2D52574144454D4F2D4D4554413A", fileMaster: "4B4D2D52574144454D4F2D46494C453A", salt: "kinmen-rwa-demo-salt" };
 const HARDHAT_MNEMONIC = "test test test test test test test test test test test junk"; // Hardhat 公開測試助記詞，只用於本機鏈
 const NXP_SAMPLE = "https://ntag.nxp.com/424?e=EF963FF7828658A599F3041510671E88&c=94EED9EE65337086";
@@ -1091,6 +1129,8 @@ const ERR = {
   NotOrderBuyer: () => "只能取消自己的入金單",
   CashierIsBuyer: () => "出納不能確認自己的入金單（職責分離），請由另一位出納處理",
   UnsupportedChain: () => "入金櫃台只能部署在本機鏈或 Sepolia 測試網",
+  ERC20ExceededCap: (a) => `超過 KB 總量上限 ${kb(Number(ethers.formatEther(a[1])))}（鑄造後會變成 ${kb(Number(ethers.formatEther(a[0])))}）`,
+  FaucetAmountTooLarge: () => "水龍頭每次最多 1,000,000 KB",
 };
 const twd = (n) => `NT$${nf.format(Number(n))}`;
 const TWD_STATUS = { 1: ["待審核", "warn"], 2: ["已入帳", "good"], 3: ["已退件", "neutral"], 4: ["已取消", "neutral"] };
@@ -1123,7 +1163,8 @@ class DemoChain {
       B: { name: "收藏家 B", address: DemoChain.addr("collector-b") },
       C: { name: "收藏家 C", address: DemoChain.addr("collector-c") },
       D: { name: "收藏家 D", address: DemoChain.addr("collector-d") },
-      ADMIN: { name: "倉儲管理者", address: DemoChain.addr("custodian") },
+      ISSUER: { name: "KB 發行者（上游）", address: DemoChain.addr("issuer") },
+      ADMIN: { name: "倉儲商家（中游）", address: DemoChain.addr("custodian") },
     };
     this.verifierAddr = DemoChain.addr("sun-verifier");
     this.account = this.people.A.address;
@@ -1137,6 +1178,7 @@ class DemoChain {
     const saved = store.get("kinmen-rwa-demo-state-v2", null);
     this.s = saved?.bank ? saved : await this.seed();
     if (!this.s.desk) this._seedDesk(this.s); // 舊存檔自動補上入金櫃台，不必重設
+    if (this.s.rolesV !== 2) this._splitRoles(this.s);
     this.timeOffset = this.s.timeOffset ?? 0;
   }
   async reset() { store.del("kinmen-rwa-demo-state-v2"); this.s = await this.seed(); this.timeOffset = 0; this.persist(); }
@@ -1153,7 +1195,7 @@ class DemoChain {
     const P = this.people, t = Math.floor(Date.now() / 1000);
     const s = { bottles: {}, listings: [], auctions: [], offers: [], sales: [], events: [], balances: {}, bank: {}, bankTotal: 0, bankPaused: false, blacklist: {},
       bankName: "金門老酒平台帳戶", roles: {}, accruedFees: 0, totalVolume: 0, totalSales: 0, feeBps: 150, paused: false, complianceRequired: false, ageVerified: {}, nextBlock: 1000, tagCounters: {} };
-    s.roles[P.ADMIN.address] = ["admin", "minter", "custodian", "compliance", "pauser", "bankAdmin", "bankPauser"];
+    s.roles[P.ADMIN.address] = ["minter", "custodian"];
     s.balances[P.ADMIN.address] = 0;
     const B = [
       [1, "金門高粱特級老酒（1998 珍藏）", "特級老酒", 1998, "600ml", "58%", "金門恆溫總倉 A-01-01", P.B],
@@ -1212,7 +1254,27 @@ class DemoChain {
     s.bottles[7].frozen = true; s.bottles[7].lastSunCounter = 2; s.tagCounters[7] = 2;
     this._ev(s, "TamperAlert", { tokenId: 7, sunCounter: 2 }, tick(1800));
     this._seedDesk(s, t);
+    this._splitRoles(s, t - 10 * 86400);
     return s;
+  }
+  /** 【白話】三層分工：上游發行者管 KB、入金、平台設定；中游倉儲商家只管酒的入庫、出庫、凍結 */
+  _splitRoles(s, t0) {
+    const P = this.people;
+    s.roles[P.ISSUER.address] = ["admin", "pauser", "bankAdmin", "bankPauser", "compliance", "cashier", "deskAdmin", "kbMinter", "kbAdmin"];
+    s.roles[P.ADMIN.address] = ["minter", "custodian"];
+    s.balances[P.ISSUER.address] = s.balances[P.ISSUER.address] ?? 0;
+    s.faucet = s.faucet ?? { amount: 100000, cooldown: 86400 };
+    s.kbMint = s.kbMint ?? { seed: 400000, faucet: 0, manual: 0 };
+    for (const o of s.desk?.orders ?? []) if (same(o.cashier, P.ADMIN.address)) o.cashier = P.ISSUER.address;
+    if (!s.events.some((e) => e.name === "KbMinted" && e.args.source === "seed")) this._ev(s, "KbMinted", { to: null, amount: 400000, source: "seed" }, t0 ?? this.now() - 10 * 86400);
+    s.rolesV = 2;
+  }
+  _kbSupply() { const m = this.s.kbMint; return m.seed + m.faucet + m.manual + (this.s.desk?.totalKb ?? 0); }
+  _kbMint(to, amount, source) {
+    const cap = 1e9, after = this._kbSupply() + amount;
+    if (after > cap) throw new DemoError("ERC20ExceededCap", [this._W(after), this._W(cap)]);
+    this.s.balances[to] = (this.s.balances[to] ?? 0) + amount;
+    this._ev(this.s, "KbMinted", { to, amount, source });
   }
   /** 【白話】展示用入金櫃台：1 元 = 1 KB；收藏家 D 有一張已入帳的單，收藏家 B 有一張待審核的單（末五碼 13579）給出納練習 */
   _seedDesk(s, t) {
@@ -1252,6 +1314,7 @@ class DemoChain {
       me: me ? { address: me, kb: s.balances[me] ?? 0, kbMax: String(s.balances[me] ?? 0), bank: s.bank[me] ?? 0, bankMax: String(s.bank[me] ?? 0), blacklisted: !!s.blacklist[me], approvedForAll: true, ageVerified: !!s.ageVerified[me], roles: s.roles[me] ?? [] } : null,
       bank: { name: s.bankName, total: s.bankTotal, reserve: s.bankTotal, paused: s.bankPaused, address: "BANK" },
       complianceRequired: s.complianceRequired, marketAddress: "MARKET",
+      kbInfo: { supply: this._kbSupply(), cap: 1e9, faucetAmount: (s.faucet ?? { amount: 100000 }).amount, faucetCooldown: (s.faucet ?? { cooldown: 86400 }).cooldown, issued: { faucet: s.kbMint.faucet, desk: s.desk?.totalKb ?? 0, other: s.kbMint.seed + s.kbMint.manual }, isMinter: (s.roles[me] ?? []).includes("kbMinter"), isAdmin: (s.roles[me] ?? []).includes("kbAdmin") },
       desk: s.desk ? { available: true, address: "DESK", ...s.desk, orders: s.desk.orders.map((o) => ({ ...o })), isCashier: (s.roles[me] ?? []).includes("cashier"), isAdmin: (s.roles[me] ?? []).includes("deskAdmin") } : { available: false },
     };
   }
@@ -1276,7 +1339,9 @@ class DemoChain {
   _holder(id) { const l = this.s.listings.find((x) => x.active && x.tokenId === id); if (l) return l.seller; const a = this.s.auctions.find((x) => !x.settled && x.tokenId === id); if (a) return a.seller; return this.s.bottles[id]?.owner; }
   async _tx(fn, label) { await new Promise((r) => setTimeout(r, 350)); const out = fn(); this.persist(); return { hash: ethers.id(`demo-${label}-${Date.now()}`), out }; }
   /* ── 寫入（與合約同名同規則） ── */
-  claim() { return this._tx(() => { const me = this.account; const k = `faucet:${me}`; const last = this.s[k] ?? 0; if (last && this.now() < last + 86400) throw new DemoError("FaucetCooldown", [last + 86400]); this.s[k] = this.now(); this.s.balances[me] = (this.s.balances[me] ?? 0) + 100000; this._ev(this.s, "FaucetClaimed", { to: me, amount: 100000 }); }, "claim"); }
+  claim() { return this._tx(() => { const me = this.account, F = this.s.faucet ?? { amount: 100000, cooldown: 86400 }; const k = `faucet:${me}`; const last = this.s[k] ?? 0; if (last && this.now() < last + F.cooldown) throw new DemoError("FaucetCooldown", [last + F.cooldown]); this.s[k] = this.now(); this._kbMint(me, F.amount, "faucet"); this.s.kbMint.faucet += F.amount; this._ev(this.s, "FaucetClaimed", { to: me, amount: F.amount }); }, "claim"); }
+  kbMintTo(to, amount) { return this._tx(() => { this._need("kbMinter"); const v = Number(amount); if (!ethers.isAddress(to)) throw new DemoError("ZeroAddress"); if (!(v > 0)) throw new DemoError("ZeroAmount"); this._kbMint(ethers.getAddress(to), v, "manual"); this.s.kbMint.manual += v; }, "kbMint"); }
+  setFaucet(amount, cooldown) { return this._tx(() => { this._need("kbAdmin"); const a = Number(amount), c = Math.floor(Number(cooldown)); if (a > 1000000) throw new DemoError("FaucetAmountTooLarge"); this.s.faucet = { amount: a, cooldown: c }; this._ev(this.s, "FaucetConfigUpdated", { amount: a, cooldown: c }); }, "faucet"); }
   /* ── 平台帳戶（對應 KinmenBank：deposit／withdraw／transfer） ── */
   deposit(amount) { return this._tx(() => {
     const me = this.account, v = Number(amount);
@@ -1385,7 +1450,7 @@ class DemoChain {
     if (same(o.buyer, this.account)) throw new DemoError("CashierIsBuyer");
     o.status = 2; o.closedAt = this.now(); o.cashier = this.account;
     D.totalTwd += o.twd; D.totalKb += o.kb;
-    this.s.balances[o.buyer] = (this.s.balances[o.buyer] ?? 0) + o.kb; // 對應 KBCoin.mint
+    D.totalKb -= o.kb; this._kbMint(o.buyer, o.kb, "desk"); D.totalKb += o.kb; // 對應 KBCoin.mint（先扣回再檢查上限，避免重複計算）
     this._ev(this.s, "DepositConfirmed", { orderId: id, buyer: o.buyer, twdAmount: o.twd, kbAmount: o.kb, cashier: this.account });
   }, "twdConfirm"); }
   twdReject(id, reason) { return this._tx(() => { this._need("cashier"); const o = this._order(id); o.status = 3; o.closedAt = this.now(); o.cashier = this.account; o.reason = reason; this._ev(this.s, "DepositRejected", { orderId: id, buyer: o.buyer, reason, cashier: this.account }); }, "twdReject"); }
@@ -1439,7 +1504,7 @@ class EvmChain {
   get identities() {
     if (!this.isLocal) return null;
     if (!this._ids) {
-      const names = ["#0 管理者（倉儲／鑑定）", "#1 驗證服務（測試）", "#2 收藏家 A", "#3 收藏家 B", "#4 收藏家 C", "#5 收藏家 D"];
+      const names = ["#0 管理者（發行者＋倉儲，部署者）", "#1 驗證服務（測試）", "#2 收藏家 A", "#3 收藏家 B", "#4 收藏家 C", "#5 收藏家 D"];
       this._ids = names.map((name, i) => ({ key: String(i), name, address: this.devWallet(i).address }));
     }
     return this._ids;
@@ -1498,6 +1563,11 @@ class EvmChain {
         const isDesk = this.deskC && same(log.address, this.dep.desk);
         const iface = isDesk ? this.deskC.interface : same(log.address, this.dep.market) ? this.mktC.interface : same(log.address, this.dep.rwa) ? this.rwaC.interface : same(log.address, this.dep.bank) ? this.bankC.interface : this.kbC.interface;
         let parsed; try { parsed = iface.parseLog(log); } catch { parsed = null; }
+        // KBCoin 從零地址轉出 = 鑄造：記成 KbMinted，發行者後台的「發行紀錄」用得到
+        if (parsed && parsed.name === "Transfer" && same(log.address, this.dep.kb) && parsed.args[0] === ethers.ZeroAddress) {
+          this.events.push({ name: "KbMinted", args: { to: parsed.args[1], amount: Number(ethers.formatEther(parsed.args[2])), source: null }, blockNumber: log.blockNumber, txHash: log.transactionHash, logIndex: log.index, time: 0 });
+          added++; continue;
+        }
         if (!parsed || ["Transfer", "Approval", "ApprovalForAll", "RoleGranted", "MetadataUpdate"].includes(parsed.name)) continue;
         const args = this.normArgs(parsed);
         if (parsed.name === "TransferInternal") { if (same(args.from, this.dep.market)) args.from = "MARKET"; if (same(args.to, this.dep.market)) args.to = "MARKET"; }
@@ -1588,8 +1658,17 @@ class EvmChain {
       const [isCashier, isAdmin] = this.account ? await Promise.all([this.deskC.hasRole(ethers.id("CASHIER_ROLE"), this.account), this.deskC.hasRole(ethers.ZeroHash, this.account)]) : [false, false];
       desk = { available: true, address: this.dep.desk, name: this._deskName, kbPerTwd: Number(rate), minTwd: Number(minT), maxTwd: Number(maxT), totalTwd: Number(tT), totalKb: E(tK), paused: dPaused, orders, isCashier, isAdmin };
     }
+    // KB 發行資訊：總量、上限、水龍頭設定；依同一筆交易裡的事件判斷每次鑄造的來源
+    const [supply, cap, fAmt, fCool] = await Promise.all([this.kbC.totalSupply(), this.kbC.cap().catch(() => 0n), this.kbC.faucetAmount(), this.kbC.faucetCooldown()]);
+    const srcByTx = {};
+    for (const e of this.events) { if (e.name === "FaucetClaimed") srcByTx[e.txHash] = "faucet"; else if (e.name === "DepositConfirmed") srcByTx[e.txHash] = "desk"; }
+    for (const e of this.events) if (e.name === "KbMinted") e.args.source = srcByTx[e.txHash] ?? "manual";
+    const faucetTotal = this.events.filter((e) => e.name === "FaucetClaimed").reduce((n, e) => n + e.args.amount, 0);
+    const R2 = ROLE_IDS();
+    const [kbMinter, kbAdmin] = this.account ? await Promise.all([this.kbC.hasRole(R2.minter, this.account), this.kbC.hasRole(R2.admin, this.account)]) : [false, false];
+    const kbInfo = { supply: E(supply), cap: E(cap), faucetAmount: E(fAmt), faucetCooldown: Number(fCool), issued: { faucet: faucetTotal, desk: desk.available ? desk.totalKb : 0, other: Math.max(0, E(supply) - faucetTotal - (desk.available ? desk.totalKb : 0)) }, isMinter: kbMinter, isAdmin: kbAdmin };
     return { bottles, listings, auctions, offers, sales: saleEvents, events: this.events, stats: { totalVolume: E(vol), totalSales: Number(sales), accruedFees: E(accrued), feeBps: Number(fee), paused }, me,
-      bank: { name: this._bankName, reserve: E(bankBal[0]), total: E(bankBal[1]), paused: bankPaused, address: this.dep.bank }, complianceRequired: compReq, marketAddress: this.dep.market, desk };
+      bank: { name: this._bankName, reserve: E(bankBal[0]), total: E(bankBal[1]), paused: bankPaused, address: this.dep.bank }, complianceRequired: compReq, marketAddress: this.dep.market, desk, kbInfo };
   }
   /* ── 平台帳戶（KinmenBank）：存款前先授權本次金額；交易前檢查餘額，不足時先入金差額 ── */
   async depositWei(wei) {
@@ -1615,6 +1694,8 @@ class EvmChain {
   }
   P(n) { return ethers.parseEther(String(n)); }
   claim() { return this.send(this.w(this.kbC).claim()); }
+  kbMintTo(to, amount) { return this.send(this.w(this.kbC).mint(to, ethers.parseEther(String(amount)))); }
+  setFaucet(amount, cooldown) { return this.send(this.w(this.kbC).setFaucet(ethers.parseEther(String(amount)), BigInt(Math.floor(Number(cooldown))))); }
   async list(tokenId, price) { await this.ensureNft(); return this.send(this.w(this.mktC).list(tokenId, this.P(price))); }
   updatePrice(id, price) { return this.send(this.w(this.mktC).updatePrice(id, this.P(price))); }
   cancelListing(id) { return this.send(this.w(this.mktC).cancelListing(id)); }
@@ -1751,7 +1832,7 @@ function saleCell(r) {
 function render() {
   if (!app.snap) return;
   renderHeader(); renderSide();
-  ({ market: renderMarket, vault: renderVault, bank: renderBank, twd: renderTwd, verify: renderVerifyTools, admin: renderAdmin, item: renderItem })[app.view]?.();
+  ({ market: renderMarket, vault: renderVault, bank: renderBank, twd: renderTwd, verify: renderVerifyTools, admin: renderAdmin, item: renderItem, issuer: renderIssuer, itwd: renderTwd, platform: renderPlatform })[app.view]?.();
 }
 function renderHeader() {
   const c = app.chain, me = app.snap.me;
@@ -1769,7 +1850,7 @@ function renderHeader() {
   const banner = $("#modeBanner");
   if (c.kind === "demo") {
     banner.hidden = false;
-    banner.classList.add("slim"); banner.innerHTML = `${icon("alert")}<p><b>展示模式</b>：資料只在本頁依合約規則模擬，不會上鏈。點右上角帳戶可切換買方、賣方與倉儲管理者。</p><span class="actions"><button class="btn small" type="button" data-action="demo-ff">展示時鐘 +1 天</button><button class="btn small" type="button" data-action="demo-reset">重設展示資料</button><button class="btn small" type="button" data-action="open-settings">合約設定</button></span>`;
+    banner.classList.add("slim"); banner.innerHTML = `${icon("alert")}<p><b>展示模式</b>：資料只在本頁依合約規則模擬，不會上鏈。點右上角帳戶可切換收藏家、倉儲商家與 KB 發行者。</p><span class="actions"><button class="btn small" type="button" data-action="demo-ff">展示時鐘 +1 天</button><button class="btn small" type="button" data-action="demo-reset">重設展示資料</button><button class="btn small" type="button" data-action="open-settings">合約設定</button></span>`;
   } else {
     banner.hidden = !(!c.account);
     banner.innerHTML = c.account ? "" : `${icon("wallet")}<p>已連上 <b>${esc(c.label)}</b> 的合約，目前為唯讀瀏覽。${c.isLocal ? "可在右上角選擇 Hardhat 測試帳號直接交易，或" : ""}連接錢包後即可交易。</p>`;
@@ -2010,6 +2091,8 @@ function renderBank() {
     </dl>
     <div class="actions" style="margin-top:10px">${c.kind === "evm" ? `<button class="btn small primary" type="button" data-action="connect-wallet">${icon("wallet")}${c.account && !c.isLocal ? "重新連接 MetaMask" : "連接 MetaMask"}</button>` : ""}<button class="btn small" type="button" data-action="open-settings">${icon("gear")}網路與合約設定</button>${explorer ? `<a class="btn small" href="${explorer}" target="_blank" rel="noopener">在區塊瀏覽器查看</a>` : ""}</div>`;
   const matched = Math.abs(b.reserve - b.total) < 1e-9;
+  const F = s.kbInfo;
+  for (const btn of $$('[data-action="claim"]')) { btn.disabled = !(F.faucetAmount > 0); btn.textContent = F.faucetAmount > 0 ? `領取 ${nf.format(F.faucetAmount)} KB 測試幣` : "水龍頭已關閉"; }
   $("#bkTotal").textContent = kb(b.total);
   $("#bkName").textContent = b.name ?? "—";
   $("#bkReserve").textContent = `${kb(b.reserve)}・${matched ? "帳實相符" : "帳實不符"}`;
@@ -2078,7 +2161,8 @@ function renderTwd() {
   const st = (o) => `<span class="pill ${TWD_STATUS[o.status]?.[1] ?? "neutral"}">${TWD_STATUS[o.status]?.[0] ?? "—"}</span>${o.status === 3 && o.reason ? `<span class="muted" style="font-size:12px">　${esc(o.reason)}</span>` : ""}`;
   const mine = me ? D.orders.filter((o) => same(o.buyer, me.address)).reverse() : [];
   $("#twdMine").innerHTML = !me ? `<tr><td colspan="7" class="empty">請先連接錢包或選擇身分</td></tr>` : mine.length ? mine.map((o) => `<tr><td class="mono">#${o.id}</td><td class="mono">${fmtTime(o.createdAt)}</td><td class="r price">${twd(o.twd)}</td><td class="r price">${kb(o.kb)}</td><td>${st(o)}</td><td>${txCell(o)}</td><td class="r">${o.status === 1 ? `<button class="btn small" type="button" data-action="twd-cancel" data-id="${o.id}">取消</button>` : o.status === 2 ? `<button class="btn small" type="button" data-action="twd-deposit" data-id="${o.id}" ${me.kb > 0 ? "" : "disabled"}>存入平台帳戶</button>` : ""}</td></tr>`).join("") : `<tr><td colspan="7" class="empty">還沒有入金單</td></tr>`;
-  const showCashier = D.isCashier || D.isAdmin;
+  const showCashier = PORTAL === "issuer" && (D.isCashier || D.isAdmin);
+  $("#twdCashierNote").hidden = PORTAL === "issuer";
   $("#twdCashier").hidden = !showCashier;
   if (!showCashier) return;
   $("#twdAdmin").hidden = !D.isAdmin;
@@ -2087,6 +2171,34 @@ function renderTwd() {
   const done = D.orders.filter((o) => o.status !== 1).reverse().slice(0, 50);
   $("#twdDone").innerHTML = done.length ? done.map((o) => `<tr><td class="mono">#${o.id}</td><td>${whoLabel(o.buyer)}</td><td class="r price">${twd(o.twd)}</td><td class="r price">${kb(o.kb)}</td><td>${st(o)}</td><td class="mono">${o.closedAt ? fmtTime(o.closedAt) : "—"}</td><td>${o.cashier ? whoLabel(o.cashier) : "—"}</td><td>${txCell(o)}</td></tr>`).join("") : `<tr><td colspan="8" class="empty">尚無紀錄</td></tr>`;
 }
+// 【白話】發行總覽：總發行量對照上限、各來源發了多少、鑄造與水龍頭設定、每一筆鑄造紀錄
+function renderIssuer() {
+  const s = app.snap, K = s.kbInfo, me = s.me;
+  const pct = K.cap ? (K.supply / K.cap) * 100 : 0;
+  $("#isStats").innerHTML = [
+    ["目前總發行量", kb(K.supply), "KBCoin.totalSupply()"], ["總量上限", kb(K.cap), "寫在合約裡，不能更改"],
+    ["台幣入金發行", kb(K.issued.desk), "出納確認入帳後鑄造"], ["水龍頭發行", kb(K.issued.faucet), "免費測試幣"], ["初始與手動發行", kb(K.issued.other), "部署時與發行者手動鑄造"],
+  ].map(([k, v, sub]) => `<div class="card stat"><div class="label">${k}</div><div class="v">${v}</div><div class="sub">${sub}</div></div>`).join("");
+  $("#isCapText").textContent = `${nf.format(Math.round(K.supply))} / ${nf.format(K.cap)}（${pct < 0.01 && pct > 0 ? "<0.01" : pct.toFixed(2)}%）`;
+  $("#isCapBar").style.width = `${Math.min(100, Math.max(pct, K.supply > 0 ? 0.5 : 0))}%`;
+  $("#isMintHint").textContent = K.isMinter ? "" : "目前帳號沒有 KBCoin 鑄造權，送出會被合約拒絕";
+  $("#isFaucetInfo").innerHTML = `<dt>每次發放</dt><dd>${K.faucetAmount > 0 ? kb(K.faucetAmount) : `<span style="color:var(--seal)">已關閉</span>`}</dd><dt>冷卻時間</dt><dd>${Math.round(K.faucetCooldown / 3600)} 小時</dd>`;
+  const R = me?.roles ?? [], D = s.desk;
+  const pills = [["KB 鑄造", K.isMinter], ["KB 管理（水龍頭）", K.isAdmin], ["入金出納", D?.isCashier], ["入金櫃台管理", D?.isAdmin], ["市場管理", R.includes("admin") || R.includes("marketAdmin")], ["平台帳戶管理", R.includes("bankAdmin")], ["合規", R.includes("compliance")]];
+  $("#isRoles").innerHTML = me ? pills.map(([n, ok]) => `<span class="pill ${ok ? "good" : "neutral"}">${ok ? icon("check") : ""}${n}</span>`).join("") : `<span class="muted">請先連接錢包或選擇身分</span>`;
+  const SRC = { faucet: "水龍頭", desk: "台幣入金", manual: "發行者鑄造", seed: "初始發行（展示資料）" };
+  const rows = s.events.filter((e) => e.name === "KbMinted").slice(-80).reverse().map((e) => `<tr><td class="mono">${e.time ? fmtTime(e.time) : "—"}</td><td>${SRC[e.args.source] ?? "鑄造"}</td><td>${e.args.to ? whoLabel(e.args.to) : "四位展示收藏家"}</td><td class="r price">+${kb(e.args.amount)}</td><td>${txLink(e.txHash)}</td></tr>`);
+  $("#isLog").innerHTML = rows.join("") || `<tr><td colspan="5" class="empty">尚無發行紀錄</td></tr>`;
+}
+function renderTiers() {
+  const me = app.snap.me, R = me?.roles ?? [], K = app.snap.kbInfo, D = app.snap.desk;
+  const up = K.isMinter || K.isAdmin || D?.isCashier || R.includes("bankAdmin"), mid = R.includes("minter") || R.includes("custodian");
+  $("#tierGrid").innerHTML = `
+    <div class="tier ${up ? "on" : ""}"><b>上游｜KB 發行者</b><span>發行與管理 KB、台幣入金審核、市場手續費與暫停、平台帳戶黑名單、合規。</span><span class="muted">網站：KB 發行者後台（本頁）</span></div>
+    <div class="tier ${mid ? "on" : ""}"><b>中游｜倉儲商家</b><span>鑑定真品並入庫鑄造 NFT、核准實體出庫、處理標籤異常凍結。</span><span class="muted">網站：交易網站的「倉儲後台」</span></div>
+    <div class="tier ${!up && !mid && me ? "on" : ""}"><b>下游｜收藏家</b><span>買賣老酒、出價競標、平台帳戶入金與提款、申請台幣入金、感應驗真。</span><span class="muted">網站：交易網站</span></div>`;
+}
+function renderPlatform() { renderAdmin(); renderTiers(); }
 function renderRegistry() {
   const s = app.snap, sales = [...s.sales].reverse();
   const names = Object.fromEntries(s.bottles.map((b) => [b.tokenId, (b.meta?.name ?? b.product.split("｜")[0]).replace(/\s#\d+$/, "")]));
@@ -2107,13 +2219,16 @@ async function renderVerifyTools() {
 function renderAdmin() {
   const s = app.snap, me = s.me, roles = me?.roles ?? [];
   const has = (r) => roles.includes(r) || (r === "admin" && roles.includes("marketAdmin"));
-  const roleNames = { admin: "管理者", minter: "鑄造者", custodian: "倉儲管理", compliance: "合規", pauser: "緊急暫停", bankAdmin: "平台帳戶管理" };
+  const roleNames = { minter: "酒款鑄造（MINTER）", custodian: "倉儲管理（CUSTODIAN）" };
   $("#adminRoles").innerHTML = me ? Object.entries(roleNames).map(([k, n]) => `<span class="pill ${has(k) ? "good" : "neutral"}">${has(k) ? icon("check") : ""}${n}</span>`).join("") + (roles.length ? "" : `<span class="muted" style="font-size:12.5px">目前帳號沒有管理角色${app.chain.identities ? "，可於右上角切換為管理者" : ""}</span>`) : `<span class="muted">請先連接錢包</span>`;
   const b = s.bottles, inVault = b.filter((x) => x.status === 1).length, pending = b.filter((x) => x.status === 2).length, frozen = b.filter((x) => x.frozen && x.status !== 3).length;
   $("#adminStats").innerHTML = `
+    <div class="card stat"><div class="label">在庫／提領中／凍結</div><div class="v">${inVault}／${pending}／${frozen}</div><div class="sub">已出庫 ${b.filter((x) => x.status === 3).length} 瓶</div></div>
+    <div class="card stat"><div class="label">待審核出庫</div><div class="v">${b.filter((x) => x.status === 2).length} 瓶</div><div class="sub">核准後銷毀 NFT 並出庫</div></div>
+    <div class="card stat"><div class="label">標籤異常（凍結）</div><div class="v" style="color:${frozen ? "var(--seal)" : "inherit"}">${frozen} 瓶</div><div class="sub">需要實地檢查</div></div>`;
+  $("#platformStats").innerHTML = `
     <div class="card stat"><div class="label">平台總成交額</div><div class="v">${kb(s.stats.totalVolume)}</div><div class="sub">${s.stats.totalSales} 筆成交</div></div>
     <div class="card stat"><div class="label">累積手續費（${(s.stats.feeBps / 100).toFixed(1)}%）</div><div class="v" style="color:var(--accent)">${kb(s.stats.accruedFees)}</div><div class="sub"><button class="btn small" type="button" data-action="withdraw-fees" ${has("admin") ? "" : "disabled"}>撥入目前帳號的平台帳戶</button></div></div>
-    <div class="card stat"><div class="label">在庫／提領中／凍結</div><div class="v">${inVault}／${pending}／${frozen}</div><div class="sub">已出庫 ${b.filter((x) => x.status === 3).length} 瓶</div></div>
     <div class="card stat"><div class="label">市場合約狀態</div><div class="v" style="color:${s.stats.paused ? "var(--seal)" : "var(--good)"}">${s.stats.paused ? "緊急暫停中" : "正常運作"}</div><div class="sub"><button class="btn small ${s.stats.paused ? "good" : "danger"}" type="button" data-action="toggle-pause" ${has("pauser") ? "" : "disabled"}>${s.stats.paused ? "恢復營運" : "緊急暫停"}</button></div></div>`;
   const bk = s.bank, escrowAll = s.stats.accruedFees + s.offers.filter((o) => o.active).reduce((n, o) => n + o.amount, 0) + s.auctions.filter((a) => !a.settled).reduce((n, a) => n + a.highestBid, 0);
   $("#bankAdminStats").innerHTML = `
@@ -2319,6 +2434,20 @@ async function handleAction(btn) {
       if (!/^\d{5}$/.test(last5)) return toast("匯出帳號末五碼需為 5 位數字", "warn");
       return confirmBox(`確認送出入金單：匯款 <b>${twd(v)}</b>，出納確認後可得 <b>${kb(v * D.kbPerTwd)}</b>？<br><span class="muted">（模擬流程，請勿實際匯款）</span>`, async () => { if (await act("送出入金單", () => c.twdRequest(v, last5))) { $("#twdAmount").value = ""; $("#twdLast5").value = ""; } });
     }
+    case "is-mint": {
+      const to = $("#isMintTo").value.trim(), v = amt("#isMintAmt");
+      if (!ethers.isAddress(to)) return toast("請輸入正確的收款地址", "warn");
+      if (!v) return toast("請輸入鑄造數量", "warn");
+      return confirmBox(`鑄造 <b>${kb(Number(v))}</b> 給 ${whoLabel(to)}？總發行量會變成 ${kb(app.snap.kbInfo.supply + Number(v))}。`, async () => { if (await act("鑄造 KB", () => c.kbMintTo(to, v))) $("#isMintAmt").value = ""; });
+    }
+    case "is-faucet": {
+      const a = $("#isFaucetAmt").value, h = $("#isFaucetHours").value, K = app.snap.kbInfo;
+      const amount = a === "" ? K.faucetAmount : Number(a), hours = h === "" ? K.faucetCooldown / 3600 : Number(h);
+      if (!(amount >= 0) || !(hours >= 0)) return toast("請輸入正確的數字", "warn");
+      if (await act("更新水龍頭", () => c.setFaucet(amount, Math.round(hours * 3600)))) { $("#isFaucetAmt").value = ""; $("#isFaucetHours").value = ""; }
+      return;
+    }
+    case "is-faucet-off": return confirmBox("關閉水龍頭？之後 KB 只能透過台幣入金或發行者鑄造取得。", () => act("關閉水龍頭", () => c.setFaucet(0, app.snap.kbInfo.faucetCooldown)));
     case "twd-deposit": {
       const o = app.snap.desk.orders[id - 1], me = app.snap.me;
       const v = Math.min(o.kb, me.kb);
@@ -2773,12 +2902,13 @@ function renderReaderState(on, name) {
 }
 
 /* ════════════════════════ 導覽與啟動 ════════════════════════ */
-const VIEWS = ["market", "vault", "bank", "twd", "verify", "admin", "item"];
+const VIEWS = PORTAL_VIEWS[PORTAL];
 const MTABS = ["items", "activity", "analytics", "about"];
 function setHash(h) { try { if (location.hash !== `#${h}`) history.pushState(null, "", `#${h}`); } catch { /* 部分內嵌環境不允許 */ } }
 // 【白話】切換頁面（市場、酒庫、帳戶、驗真、後台、單瓶頁），同時更新網址的 #hash，讓瀏覽器的上一頁／下一頁和分享連結都能用。
 function switchView(v, opts = {}) {
   if (v === "registry") { v = "market"; app.mtab = "analytics"; }
+  if (!VIEWS.includes(v)) { v = VIEWS[0]; opts = { ...opts, fromHash: false }; } // 這個入口沒有的頁面：導回首頁並更新網址
   if (v !== "item") { app.openToken = null; app.offerOpen = false; }
   app.view = v;
   for (const p of $$("[data-viewpanel]")) p.hidden = p.dataset.viewpanel !== v;
@@ -2791,11 +2921,12 @@ function switchView(v, opts = {}) {
 function routeFromHash() {
   const h = location.hash.slice(1);
   const m = h.match(/^item\/(\d+)$/);
-  if (m && app.snap?.bottles.some((b) => b.tokenId === Number(m[1]))) { app.openToken = Number(m[1]); return switchView("item", { fromHash: true }); }
-  if (MTABS.includes(h) && h !== "items") { app.mtab = h; return switchView("market", { fromHash: true }); }
+  if (PORTAL === "main" && m && app.snap?.bottles.some((b) => b.tokenId === Number(m[1]))) { app.openToken = Number(m[1]); return switchView("item", { fromHash: true }); }
+  if (PORTAL === "main" && MTABS.includes(h) && h !== "items") { app.mtab = h; return switchView("market", { fromHash: true }); }
   if (h === "registry") { app.mtab = "analytics"; return switchView("market", { fromHash: true }); }
   if (h === "market") app.mtab = "items";
-  return switchView(VIEWS.includes(h) && h !== "item" ? h : "market", { fromHash: true });
+  const target = VIEWS.includes(h) && h !== "item" ? h : VIEWS[0];
+  return switchView(target, { fromHash: target === h });
 }
 function setTheme(mode) {
   try { localStorage.setItem("kinmen-rwa-theme", mode); } catch { /* 無法保存時只套用本次 */ }
@@ -2873,7 +3004,25 @@ function bindEvents() {
   setInterval(() => { for (const el of $$("[data-countdown]")) el.textContent = countdown(Number(el.dataset.countdown)); }, 1000);
 }
 // 【白話】網頁打開時第一個執行：套用主題 → 綁定按鈕事件 → 判斷要用展示模式還是鏈上模式 → 讀資料 → 依網址開啟對應頁面。
+function setupPortal() {
+  if (PORTAL === "issuer") {
+    document.title = "KB 發行者後台｜金門老酒 RWA";
+    $(".brand-name").innerHTML = `金門老酒 RWA<span class="portal-tag">發行者</span>`;
+    $(".brand").dataset.view = "issuer"; $(".brand").setAttribute("href", "#issuer");
+    $(".top-search").style.display = "none";
+    $(".rail").innerHTML = `<button type="button" data-view="issuer"><svg class="i"><use href="#i-coin"/></svg>發行總覽</button><button type="button" data-view="itwd"><svg class="i"><use href="#i-twd"/></svg>入金審核</button><button type="button" data-view="platform"><svg class="i"><use href="#i-shield"/></svg>平台設定</button><span style="flex:1"></span><a href="index.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--muted);text-decoration:none;padding:10px 0"><svg class="i"><use href="#i-store"/></svg>交易網站</a><button type="button" id="settingsBtn"><svg class="i"><use href="#i-gear"/></svg>設定</button>`;
+    $(".tabbar").innerHTML = `<button type="button" data-view="issuer"><svg class="i"><use href="#i-coin"/></svg>發行</button><button type="button" data-view="itwd"><svg class="i"><use href="#i-twd"/></svg>入金審核</button><button type="button" data-view="platform"><svg class="i"><use href="#i-shield"/></svg>平台</button>`;
+    $(".tabbar").style.gridTemplateColumns = "repeat(3, 1fr)";
+    $("#itwdHost").append($("#twdCashier"));
+    $("#twdCashier").hidden = false;
+    $("#platformHost").append($("#bankAdminCard"), $("#complianceCard"));
+    $("#portalLink").textContent = "← 回到交易網站"; $("#portalLink").setAttribute("href", "index.html");
+  } else {
+    $("#bankAdminCard").hidden = true; $("#complianceCard").hidden = true;
+  }
+}
 async function boot() {
+  setupPortal();
   let theme = "dark"; try { theme = localStorage.getItem("kinmen-rwa-theme") || "dark"; } catch { /* 預設深色 */ }
   setTheme(theme);
   Object.assign(app, { mtab: "items", actKind: "all", itemActKind: "all", itemTab: "details", range: 0, filtersOpen: false, dense: false, offerOpen: false });
@@ -2889,8 +3038,9 @@ async function boot() {
   if (app.chain.kind === "evm" && app.chain.isLocal) app.chain.useDev(2);
   app.chain.on(() => refresh());
   const h0 = location.hash.slice(1);
-  switchView(VIEWS.includes(h0) && h0 !== "item" ? h0 : "market", { fromHash: true });
+  switchView(VIEWS.includes(h0) && h0 !== "item" ? h0 : VIEWS[0], { fromHash: true });
   await refresh();
+  if (PORTAL === "issuer" && app.chain.kind === "demo" && !same(app.chain.account, app.chain.people.ISSUER.address)) { app.chain.account = app.chain.people.ISSUER.address; await refresh(); }
   routeFromHash();
   const qs = new URLSearchParams(location.search);
   if (qs.has("picc_data") || qs.has("e")) { $("#sunInput").value = location.href; handleSunInput(location.href); }
