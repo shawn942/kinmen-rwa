@@ -304,7 +304,7 @@ video.scan { width: 100%; border-radius: var(--radius); background: #000; aspect
 .col-hero { position: relative; border-radius: 20px; overflow: hidden; background: #111; min-height: 280px; display: flex; flex-direction: column; justify-content: flex-end; isolation: isolate; }
 .col-hero-art { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); z-index: -2; }
 .col-hero-art img { width: 100%; height: 100%; object-fit: cover; background: #fff; }
-.col-hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(0,0,0,0.05) 0%, rgba(0,0,0,0.45) 45%, rgba(0,0,0,0.92) 100%); }
+.col-hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0.62) 45%, rgba(0,0,0,0.95) 100%); }
 .col-id { display: flex; align-items: flex-end; gap: 16px; padding: 20px 22px 14px; color: #fff; text-shadow: 0 2px 12px rgba(0,0,0,0.6); }
 .col-avatar { width: 84px; height: 84px; border-radius: 16px; border: 3px solid rgba(255,255,255,0.9); background: #fff; object-fit: contain; flex: none; }
 .col-name { margin: 0; font-weight: 800; font-size: clamp(24px, 3vw, 34px); line-height: 1.1; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -512,6 +512,20 @@ video.scan { width: 100%; border-radius: var(--radius); background: #000; aspect
 .twd-check input { width: 88px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); font-family: var(--font-mono); }
 @media (max-width: 1100px) { .twd-grid { grid-template-columns: minmax(0, 1fr); } }
 /* ════ 發行者後台 ════ */
+.demo-tools { display: inline-block; margin-left: auto; }
+.demo-tools > summary { list-style: none; cursor: pointer; }
+.demo-tools > summary::-webkit-details-marker { display: none; }
+.demo-tools[open] > summary { margin-bottom: 6px; }
+.dev-tools > summary { cursor: pointer; font-weight: 700; font-size: 13px; color: var(--muted); }
+.dev-tools[open] > summary { margin-bottom: 8px; }
+.tiers-box > summary { cursor: pointer; font-size: 13px; font-weight: 700; color: var(--muted); }
+.tiers-box[open] > summary { margin-bottom: 10px; }
+.verify-empty { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.verify-empty .i { width: 34px; height: 34px; color: var(--accent); }
+.verify-empty ol { margin: 0; padding-left: 18px; font-size: 13px; color: var(--muted); display: grid; gap: 4px; }
+#modeBanner.slim { flex-wrap: nowrap; align-items: center; }
+#modeBanner.slim > p { flex: 1; min-width: 0; margin: 0; }
+@media (max-width: 760px) { .hide-m { display: none; } #view-admin table.grid { min-width: 560px; } .acct-btn .nm { max-width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
 .portal-tag { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--seal); color: #fff; margin-left: 8px; vertical-align: middle; }
 .tier-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .tier { border: 1px solid var(--line); border-radius: 14px; padding: 14px; background: var(--sunken); display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
@@ -556,7 +570,6 @@ video.scan { width: 100%; border-radius: var(--radius); background: #000; aspect
       <span class="brand-sub">基於 RWA 與 NFC 易碎防偽技術之數位產權交易平台</span>
     </span>
   </a>
-  <label class="top-search"><svg class="i"><use href="#i-search"/></svg><input id="topSearch" type="search" placeholder="搜尋酒款、年份、倉位或 Token 編號" autocomplete="off"></label>
   <span class="spacer"></span>
   <button id="kbChip" class="kb-chip" type="button" title="KB 總資產（錢包＋平台帳戶）"><svg class="i"><use href="#i-coin"/></svg><span class="lbl">KB</span><span id="kbBalance" class="num">—</span></button>
   <button id="connectBtn" class="btn primary" type="button"><svg class="i"><use href="#i-wallet"/></svg><span id="connectLabel">連接錢包</span></button>
@@ -564,6 +577,7 @@ video.scan { width: 100%; border-radius: var(--radius); background: #000; aspect
 </header>
 <div id="acctMenu" class="acct-menu" hidden>
   <div><h4>目前身分</h4><select id="identitySelect" class="btn" aria-label="切換身分" hidden></select><div class="muted" id="acctAddr" style="font-size:12px;margin-top:6px;word-break:break-all"></div></div>
+  <div id="roleBox" hidden><h4>檢視畫面</h4><div class="seg" id="roleSeg"></div><p class="muted" style="font-size:12px;margin:6px 0 0">這個錢包同時有多種權限，可切換要看的畫面。</p></div>
   <div id="acctAssets">
     <h4>我的 KB 幣資產</h4>
     <div class="asset-total" id="sideBank">—</div>
@@ -576,20 +590,11 @@ video.scan { width: 100%; border-radius: var(--radius); background: #000; aspect
   </div>
   <div><h4>連線與裝置</h4><div class="row"><span id="modeChip" class="mode-chip"><span class="dot"></span><span id="modeText">載入中</span></span><button id="readerChip" class="reader-chip" type="button" data-action="reader-toggle" title="USB 讀卡機（荣士 IC-02）：按一下連接或中斷"><span class="dot"></span><svg class="i"><use href="#i-card"/></svg><span class="lbl" id="readerText">讀卡機未連接</span></button></div></div>
   <div><h4>外觀</h4><div class="seg" id="themeSeg"><button type="button" data-theme-set="dark">深色</button><button type="button" data-theme-set="light">淺色</button><button type="button" data-theme-set="system">跟隨系統</button></div></div>
-  <div class="row"><button class="btn small" type="button" data-action="open-settings"><svg class="i"><use href="#i-gear"/></svg>網路與合約設定</button><a class="btn small" id="portalLink" href="issuer.html">KB 發行者後台 ↗</a></div>
+  <div class="row"><button class="btn small" type="button" data-action="open-settings"><svg class="i"><use href="#i-gear"/></svg>網路與合約設定</button></div>
 </div>
 
 <div class="shell">
   <nav class="rail" aria-label="主要導覽">
-    <button type="button" data-view="market"><svg class="i"><use href="#i-store"/></svg>市場</button>
-    <button type="button" data-view="vault"><svg class="i"><use href="#i-vault"/></svg>我的酒庫</button>
-    <button type="button" data-view="bank"><svg class="i"><use href="#i-coin"/></svg>平台帳戶</button>
-    <button type="button" data-view="twd"><svg class="i"><use href="#i-twd"/></svg>台幣入金</button>
-    <button type="button" data-view="registry"><svg class="i"><use href="#i-chart"/></svg>實價登錄</button>
-    <button type="button" data-view="verify"><svg class="i"><use href="#i-nfc"/></svg>NFC 驗真</button>
-    <button type="button" data-view="admin"><svg class="i"><use href="#i-shield"/></svg>倉儲後台</button>
-    <span style="flex:1"></span>
-    <button type="button" id="settingsBtn"><svg class="i"><use href="#i-gear"/></svg>設定</button>
   </nav>
 
 
@@ -672,13 +677,9 @@ video.scan { width: 100%; border-radius: var(--radius); background: #000; aspect
       </section>
 
       <section id="view-bank" data-viewpanel="bank" hidden>
-        <div style="margin-bottom:12px"><h1 class="section-title">平台帳戶</h1><p class="section-lead">參考 nqu_meta 專案的 NquBank 範例設計（存款、提款、內部轉帳）。KB 幣存入平台帳戶後即可直購、競標與出價收購；成交款與退款都回到帳戶，隨時可提回 MetaMask 錢包。</p></div>
-        <div class="card card-pad" style="margin-bottom:16px">
-          <h2 class="label" style="margin:0 0 8px">連線設定</h2>
-          <div id="bankConn"></div>
-        </div>
+        <div style="margin-bottom:12px"><h1 class="section-title">平台帳戶</h1><p class="section-lead">KB 幣存入平台帳戶後即可直購、競標與出價收購；成交款與退款都回到帳戶，隨時可提回 MetaMask 錢包。</p></div>
+        <div id="bankWarn"></div>
         <div class="bank-grid">
-          <div class="card bank-card"><div class="label">平台總儲備金</div><div class="v" id="bkTotal">—</div><dl class="kv" style="margin:0"><dt>帳戶名稱</dt><dd id="bkName">—</dd><dt>合約實際持有</dt><dd id="bkReserve">—</dd></dl></div>
           <div class="card bank-card"><div class="label">您的帳戶餘額（可交易）</div><div class="v" id="bkMine">—</div><dl class="kv" style="margin:0"><dt>錢包 KB（未入金）</dt><dd id="bkWallet">—</dd><dt>出價託管中</dt><dd id="bkEscrow">—</dd></dl></div>
           <div class="card bank-card" style="align-items:center;text-align:center"><div class="label" style="align-self:flex-start">我的收款碼</div><div class="qr-box" id="bkQr"></div><div class="mono" id="bkAddr" style="font-size:12px;word-break:break-all">尚未連接</div><button class="btn small" type="button" data-action="copy-address"><svg class="i"><use href="#i-copy"/></svg>複製地址</button></div>
         </div>
@@ -704,14 +705,13 @@ video.scan { width: 100%; border-radius: var(--radius); background: #000; aspect
           </div>
         </div>
         <h2 class="label" style="margin:18px 0 8px">交易日誌（平台帳戶）</h2>
-        <div class="card"><div class="table-wrap"><table class="grid"><thead><tr><th>時間</th><th>類型</th><th class="r">金額</th><th>對象</th><th>交易紀錄</th></tr></thead><tbody id="bankLog"></tbody></table></div></div>
+        <div class="card"><div class="table-wrap"><table class="grid"><thead><tr><th>時間</th><th>類型</th><th class="r">金額</th><th>交易紀錄</th></tr></thead><tbody id="bankLog"></tbody></table></div></div>
       </section>
 
       <section id="view-twd" data-viewpanel="twd" hidden>
         <div style="margin-bottom:12px"><h1 class="section-title">台幣入金（模擬）</h1><p class="section-lead">匯新台幣給平台，出納確認收到款項後，合約依匯率直接發行 KB 幣給您。匯率在送單當下鎖定；匯款帳號末五碼只以雜湊上鏈，不公開。</p></div>
-        <div class="banner" style="margin-bottom:14px"><svg class="i"><use href="#i-alert"/></svg><p><b>專題展示用，不收真的錢。</b>本頁只模擬「台幣入金 → 發行 KB」的流程，請勿實際匯款。實際向他人收取新台幣並發行代幣，須依洗錢防制法向金管會完成虛擬資產服務業者（VASP）登記，並做身分驗證（KYC）。</p></div>
         <div id="twdMissing"></div>
-        <div id="twdMode"></div>
+        <div id="twdWarn"></div>
         <div class="twd-grid">
           <div class="card card-pad" style="display:flex;flex-direction:column;gap:12px">
             <h2 class="label" style="margin:0">申請入金</h2>
@@ -727,17 +727,13 @@ video.scan { width: 100%; border-radius: var(--radius); background: #000; aspect
             <button class="btn primary lg" type="button" data-action="twd-submit" id="twdSubmit">送出入金單</button>
           </div>
           <div class="card card-pad" style="display:flex;flex-direction:column;gap:12px">
-            <h2 class="label" style="margin:0">櫃台狀態</h2>
-            <div class="bank-grid" style="margin:0;grid-template-columns:repeat(2,minmax(0,1fr))">
-              <div class="card bank-card"><div class="label">累計入帳</div><div class="v" id="twdTotal">—</div></div>
-              <div class="card bank-card"><div class="label">累計發行 KB</div><div class="v" id="twdIssued">—</div></div>
-            </div>
+            <h2 class="label" style="margin:0">入金須知</h2>
             <dl class="kv" style="margin:0" id="twdInfo"></dl>
+            <ul class="muted" style="margin:0;padding-left:18px;font-size:12.5px;display:grid;gap:4px"><li>同一時間最多 3 張待審核的入金單。</li><li>匯款帳號末五碼只以雜湊上鏈，出納用它核對銀行入帳。</li><li>送單後還沒審核前可以自己取消。</li></ul>
           </div>
         </div>
         <h2 class="label" style="margin:18px 0 8px">我的入金單</h2>
         <div class="card" style="margin-bottom:16px"><div class="table-wrap"><table class="grid"><thead><tr><th>編號</th><th>送出時間</th><th class="r">金額</th><th class="r">可得 KB</th><th>狀態</th><th>鏈上紀錄</th><th class="r">動作</th></tr></thead><tbody id="twdMine"></tbody></table></div></div>
-        <p class="muted" id="twdCashierNote" style="font-size:12.5px;margin:0 0 16px">出納審核在上游的「<a href="issuer.html#itwd">KB 發行者後台</a>」，與收藏家使用的交易網站分開。</p>
         <div id="twdCashier" hidden>
           <h2 class="label" style="margin:18px 0 8px">出納審核</h2>
           <div class="card" style="margin-bottom:16px"><div class="table-wrap"><table class="grid"><thead><tr><th>編號</th><th>使用者</th><th class="r">金額</th><th class="r">發行 KB</th><th>送出時間</th><th>核對末五碼</th><th class="r">動作</th></tr></thead><tbody id="twdPending"></tbody></table></div></div>
@@ -772,12 +768,13 @@ video.scan { width: 100%; border-radius: var(--radius); background: #000; aspect
 
       <section id="view-itwd" data-viewpanel="itwd" hidden>
         <div style="margin-bottom:12px"><h1 class="section-title">台幣入金審核</h1><p class="section-lead">出納核對銀行入帳後確認，合約鑄造 KB 給收藏家。核對末五碼時只在瀏覽器比對雜湊，末五碼本身不上鏈。（模擬流程，不收真的錢）</p></div>
+        <div class="stats" id="itwdStats" style="margin-bottom:16px"></div>
         <div id="itwdHost"></div>
       </section>
 
       <section id="view-platform" data-viewpanel="platform" hidden>
         <div style="margin-bottom:12px"><h1 class="section-title">平台設定</h1><p class="section-lead">交易市場的手續費與緊急暫停、平台帳戶的黑名單與暫停、合規模式。這些屬於上游平台營運，和中游倉儲分開。</p></div>
-        <div class="card card-pad" style="margin-bottom:16px"><h2 class="label" style="margin:0 0 10px">三層角色分工</h2><div class="tier-grid" id="tierGrid"></div></div>
+        <details class="card card-pad tiers-box" style="margin-bottom:16px"><summary>三層角色分工說明</summary><div class="tier-grid" id="tierGrid"></div></details>
         <div class="stats" id="platformStats" style="margin-bottom:16px"></div>
         <div id="platformHost"></div>
       </section>
@@ -793,24 +790,25 @@ video.scan { width: 100%; border-radius: var(--radius); background: #000; aspect
             <button class="method" type="button" data-action="qr-camera"><svg class="i"><use href="#i-camera"/></svg><div><b>相機掃描 QR</b><span>不支援 NFC 的裝置可掃描瓶身或證書上的 QR 碼。</span></div></button>
             <label class="method" for="qrFile"><svg class="i"><use href="#i-upload"/></svg><div><b>上傳 QR 照片</b><span>相機無法使用時，選擇含 QR 碼的照片辨識。</span></div></label>
             <input id="qrFile" type="file" accept="image/*" hidden>
-            <div class="card card-pad" style="display:flex;flex-direction:column;gap:8px">
+            <details class="card card-pad dev-tools" id="devTools">
+              <summary>其他方式與展示工具</summary>
+              <div style="display:flex;flex-direction:column;gap:8px">
               <label class="label" for="sunInput">貼上標籤網址（SUN）</label>
               <textarea id="sunInput" rows="3" style="width:100%;padding:8px 10px;border:1px solid var(--line-strong);border-radius:8px;background:var(--panel);font-family:var(--font-mono);font-size:12px" placeholder="https://…?picc_data=…&amp;tt=CC&amp;cmac=…"></textarea>
               <div class="actions"><button class="btn small primary" type="button" data-action="verify-text">驗證此網址</button><button class="btn small" type="button" data-action="verify-nxp">NXP 官方範例</button></div>
-            </div>
-            <div class="card card-pad" style="display:flex;flex-direction:column;gap:8px">
-              <div class="label">模擬感應（展示用金鑰）</div>
+              <div class="label" style="margin-top:6px">模擬感應（展示用金鑰）</div>
               <div class="inline-form"><select id="simBottle" aria-label="選擇模擬標籤"></select><select id="simTamper" aria-label="封條狀態"><option value="CC">封條完好（TT=CC）</option><option value="OO">已被拆封（TT=OO）</option></select></div>
               <div class="actions"><button class="btn small primary" type="button" data-action="simulate-tap"><svg class="i"><use href="#i-sim"/></svg>模擬感應一次</button><button class="btn small" type="button" data-action="replay-last">重放上一則網址</button></div>
-            </div>
+              </div>
+            </details>
             <div id="cameraBox" hidden class="card card-pad" style="display:flex;flex-direction:column;gap:8px"><video id="cameraVideo" class="scan" playsinline muted></video><button class="btn small danger" type="button" data-action="stop-camera">關閉相機</button></div>
           </div>
-          <div class="card card-pad" id="verifyResult"><p class="muted" style="margin:0">尚未驗證。可先按「模擬感應一次」看完整流程，或貼上 NXP AN12196 官方範例網址。</p></div>
+          <div class="card card-pad" id="verifyResult"><div class="verify-empty"><svg class="i"><use href="#i-nfc"/></svg><b>尚未驗證</b><ol><li>手機靠近瓶口的 NFC 標籤，或用左側讀卡機、QR 碼。</li><li>結果會顯示在這裡：封條是否完好、感應次數、對應哪一瓶 NFT。</li><li>沒有實體標籤時，展開「其他方式與展示工具」按「模擬感應一次」。</li></ol></div></div>
         </div>
       </section>
 
       <section id="view-admin" data-viewpanel="admin" hidden>
-        <div style="margin-bottom:12px"><h1 class="section-title">倉儲後台</h1><p class="section-lead">中游倉儲商家：入庫鑑定與 NFT 鑄造、實體出庫審核、凍結處理。發行 KB、台幣入金審核與平台設定由上游在「<a href="issuer.html">KB 發行者後台</a>」處理。</p></div>
+        <div style="margin-bottom:12px"><h1 class="section-title">倉儲後台</h1><p class="section-lead">中游倉儲商家：入庫鑑定與 NFT 鑄造、實體出庫審核、凍結處理。發行 KB、台幣入金審核與平台設定屬於上游 KB 發行者。</p></div>
         <div id="adminRoles" class="chips" style="margin-bottom:12px"></div>
         <div class="stats" id="adminStats" style="margin-bottom:16px"></div>
         <div class="card card-pad" id="bankAdminCard" style="margin-bottom:16px;display:flex;flex-direction:column;gap:10px">
@@ -858,14 +856,7 @@ video.scan { width: 100%; border-radius: var(--radius); background: #000; aspect
   </footer>
 </div>
 
-<nav class="tabbar" aria-label="主要導覽（手機）">
-  <button type="button" data-view="market"><svg class="i"><use href="#i-store"/></svg>市場</button>
-  <button type="button" data-view="vault"><svg class="i"><use href="#i-vault"/></svg>酒庫</button>
-  <button type="button" data-view="bank"><svg class="i"><use href="#i-coin"/></svg>帳戶</button>
-  <button type="button" data-view="twd"><svg class="i"><use href="#i-twd"/></svg>入金</button>
-  <button type="button" data-view="verify"><svg class="i"><use href="#i-nfc"/></svg>驗真</button>
-  <button type="button" data-view="admin"><svg class="i"><use href="#i-shield"/></svg>倉儲</button>
-</nav>
+<nav class="tabbar" aria-label="主要導覽（手機）"></nav>
 
 <div id="overlay" class="overlay" hidden><div id="dialog" class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialogTitle"></div></div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
@@ -899,7 +890,14 @@ video.scan { width: 100%; border-radius: var(--radius); background: #000; aspect
 /* ════════════════════════ 設定 ════════════════════════ */
 // 【白話】同一份程式有兩個入口：index.html 是交易網站（收藏家＋中游倉儲），issuer.html 是上游「KB 發行者後台」
 const PORTAL = /issuer\.html$/.test(location.pathname) || new URLSearchParams(location.search).get("portal") === "issuer" ? "issuer" : "main";
-const PORTAL_VIEWS = { main: ["market", "vault", "bank", "twd", "verify", "admin", "item"], issuer: ["issuer", "itwd", "platform"] };
+// 【白話】同一個網站，依「目前身分」決定看得到哪些頁面：收藏家買賣、倉儲商家管倉庫、KB 發行者管發幣與平台
+const ROLE_VIEWS = { collector: ["market", "vault", "bank", "twd", "verify", "item"], custodian: ["admin", "verify", "market", "item"], issuer: ["issuer", "itwd", "platform"] };
+const ROLE_NAV = {
+  collector: [["market", "store", "市場", "市場"], ["vault", "vault", "我的酒庫", "酒庫"], ["bank", "coin", "平台帳戶", "帳戶"], ["twd", "twd", "台幣入金", "入金"], ["verify", "nfc", "NFC 驗真", "驗真"]],
+  custodian: [["admin", "shield", "倉儲後台", "倉儲"], ["verify", "nfc", "NFC 驗真", "驗真"], ["market", "store", "市場", "市場"]],
+  issuer: [["issuer", "coin", "發行總覽", "發行"], ["itwd", "twd", "入金審核", "審核"], ["platform", "shield", "平台設定", "平台"]],
+};
+const ROLE_LABEL = { collector: "收藏家", custodian: "倉儲商家", issuer: "KB 發行者" };
 const CONFIG = {
   // 由 kinmen-rwa/scripts/build-web.mjs 依 deployments/*.json 自動填入；亦可於「設定」對話框覆寫
   deployments: {"31337":{"kb":"0x5FbDB2315678afecb367f032d93F642f64180aa3","rwa":"0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512","bank":"0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0","market":"0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9","desk":null,"deployBlock":0}},
@@ -1168,7 +1166,7 @@ class DemoChain {
     this.timeOffset = 0;
     this.listeners = new Set();
     this.people = {
-      A: { name: PORTAL === "issuer" ? "收藏家 A" : "收藏家 A（您）", address: DemoChain.addr("collector-a") },
+      A: { name: "收藏家 A", address: DemoChain.addr("collector-a") },
       B: { name: "收藏家 B", address: DemoChain.addr("collector-b") },
       C: { name: "收藏家 C", address: DemoChain.addr("collector-c") },
       D: { name: "收藏家 D", address: DemoChain.addr("collector-d") },
@@ -1696,7 +1694,7 @@ class EvmChain {
     const kbInfo = { supply: E(supply), cap: E(cap), hardCap: E(hard) || E(cap), burned, faucetAmount: E(fAmt), faucetCooldown: Number(fCool), issued: { faucet: faucetTotal, desk: deskKb, other: Math.max(0, E(supply) + burned - faucetTotal - deskKb) }, isMinter: kbMinter, isAdmin: kbAdmin, isReclaimer: kbReclaimer };
     // 持有人清單（只有發行者後台需要）：從鏈上事件收集出現過的地址，再查錢包與平台帳戶餘額
     let holders = [];
-    if (PORTAL === "issuer") {
+    if (kbAdmin || kbReclaimer) {
       const skip = new Set([this.dep.bank, this.dep.market, this.dep.desk, this.dep.rwa, this.dep.kb, ethers.ZeroAddress].filter(Boolean).map((x) => x.toLowerCase()));
       const cand = new Set();
       const add = (a) => { if (typeof a === "string" && ethers.isAddress(a) && !skip.has(a.toLowerCase())) cand.add(ethers.getAddress(a)); };
@@ -1880,8 +1878,43 @@ function saleCell(r) {
 
 /* ════════════════════════ 渲染 ════════════════════════ */
 // 【白話】總指揮：依照目前在哪一頁（app.view）呼叫對應的畫面函式。任何資料變動後都會重新呼叫一次。
+function rolesAvailable() {
+  const s = app.snap, r = s.me?.roles ?? [], K = s.kbInfo ?? {}, D = s.desk ?? {};
+  const out = ["collector"];
+  if (r.includes("minter") || r.includes("custodian")) out.push("custodian");
+  if (K.isAdmin || K.isReclaimer || D.isCashier || D.isAdmin || r.includes("bankAdmin") || r.includes("marketAdmin") || r.includes("kbAdmin")) out.push("issuer");
+  return out;
+}
+// 【白話】依身分換左側選單、手機分頁列、品牌旁的標籤；發行者與倉儲商家不顯示 KB 餘額與收藏家資產
+function applyRole(role) {
+  const nav = ROLE_NAV[role];
+  $(".rail").innerHTML = nav.map(([v, ic, label]) => `<button type="button" data-view="${v}"><svg class="i"><use href="#i-${ic}"/></svg>${label}</button>`).join("")
+    + `<span style="flex:1"></span><button type="button" data-action="open-settings"><svg class="i"><use href="#i-gear"/></svg>設定</button>`;
+  $(".tabbar").innerHTML = nav.map(([v, ic, , short]) => `<button type="button" data-view="${v}"><svg class="i"><use href="#i-${ic}"/></svg>${short}</button>`).join("");
+  $(".tabbar").style.gridTemplateColumns = `repeat(${nav.length}, 1fr)`;
+  $(".brand-name").innerHTML = role === "collector" ? "金門老酒 RWA" : `金門老酒 RWA<span class="portal-tag">${role === "issuer" ? "發行者" : "倉儲"}</span>`;
+  $(".brand").dataset.view = ROLE_VIEWS[role][0]; $(".brand").setAttribute("href", `#${ROLE_VIEWS[role][0]}`);
+  $("#kbChip").style.display = role === "collector" ? "" : "none";
+  $("#acctAssets").hidden = role !== "collector";
+  document.title = role === "issuer" ? "KB 發行者｜金門老酒 RWA" : role === "custodian" ? "倉儲後台｜金門老酒 RWA" : "金門老酒 RWA";
+}
+/** 身分改變時換畫面；回傳 true 表示已經切到新身分的首頁（已重新繪製） */
+function syncRole() {
+  const avail = rolesAvailable();
+  const pick = app.chain.kind === "evm" && avail.includes(app.roleOverride) ? app.roleOverride : avail[avail.length - 1];
+  const box = $("#roleBox");
+  box.hidden = !(app.chain.kind === "evm" && avail.length > 1);
+  if (!box.hidden) $("#roleSeg").innerHTML = avail.map((r) => `<button type="button" data-action="set-role" data-value="${r}" aria-pressed="${r === pick}">${ROLE_LABEL[r]}</button>`).join("");
+  $("#roleSeg").style.gridTemplateColumns = `repeat(${avail.length}, 1fr)`;
+  if (pick === app.role && app.roleApplied) return false;
+  const first = !app.roleApplied;
+  app.role = pick; app.roleApplied = true; applyRole(pick);
+  if (!first || !views().includes(app.view)) { app.mtab = "items"; switchView(views()[0]); return true; } // 換身分：回到該身分的首頁
+  switchView(app.view, { fromHash: true }); return true;
+}
 function render() {
   if (!app.snap) return;
+  if (syncRole()) return;
   renderHeader(); renderSide();
   ({ market: renderMarket, vault: renderVault, bank: renderBank, twd: renderTwd, verify: renderVerifyTools, admin: renderAdmin, item: renderItem, issuer: renderIssuer, itwd: renderTwd, platform: renderPlatform })[app.view]?.();
 }
@@ -1901,9 +1934,10 @@ function renderHeader() {
   const banner = $("#modeBanner");
   if (c.kind === "demo") {
     banner.hidden = false;
-    banner.classList.add("slim"); banner.innerHTML = `${icon("alert")}<p><b>展示模式</b>：資料只在本頁依合約規則模擬，不會上鏈。點右上角帳戶可切換收藏家、倉儲商家與 KB 發行者。</p><span class="actions"><button class="btn small" type="button" data-action="demo-ff">展示時鐘 +1 天</button><button class="btn small" type="button" data-action="demo-reset">重設展示資料</button><button class="btn small" type="button" data-action="open-settings">合約設定</button></span>`;
+    banner.classList.add("slim");
+    if (!banner.dataset.ready) { banner.dataset.ready = "1"; banner.innerHTML = `${icon("alert")}<p><b>展示模式</b><span class="hide-m">：資料只在本頁模擬，不會上鏈。右上角可切換收藏家、倉儲商家、KB 發行者</span></p><details class="demo-tools"><summary class="btn small">展示工具</summary><span class="actions"><button class="btn small" type="button" data-action="demo-ff">時鐘 +1 天</button><button class="btn small" type="button" data-action="demo-reset">重設展示資料</button><button class="btn small" type="button" data-action="open-settings">合約設定</button></span></details>`; }
   } else {
-    banner.hidden = !(!c.account);
+    banner.hidden = !(!c.account); delete banner.dataset.ready;
     banner.innerHTML = c.account ? "" : `${icon("wallet")}<p>已連上 <b>${esc(c.label)}</b> 的合約，目前為唯讀瀏覽。${c.isLocal ? "可在右上角選擇 Hardhat 測試帳號直接交易，或" : ""}連接錢包後即可交易。</p>`;
   }
 }
@@ -2042,7 +2076,6 @@ function renderGrid() {
 function renderMarket() {
   renderHero();
   const s = app.snap, all = derive(), prices = all.filter((r) => r.listing).map((r) => r.listing.price);
-  $("#miniStats").innerHTML = `<span>底價 <b>${prices.length ? kb(Math.min(...prices)) : "—"}</b></span><span>交易總量 <b>${kb(s.stats.totalVolume)}</b></span><span>物品 <b>${all.length}</b></span>`;
   for (const b of $$("[data-mtab]")) b.setAttribute("aria-selected", String(b.dataset.mtab === app.mtab));
   for (const p of $$("[data-mpanel]")) p.hidden = p.dataset.mpanel !== app.mtab;
   if (app.mtab === "items") {
@@ -2133,20 +2166,9 @@ function renderVault() {
 /* ── 平台帳戶頁（版面依 NquBank 範例：連線設定、儀表板、存款／提款／轉帳、交易日誌） ── */
 function renderBank() {
   const s = app.snap, me = s.me, c = app.chain, b = s.bank;
-  const explorer = c.kind === "evm" ? c.explorerAddr?.(b.address) : null;
-  $("#bankConn").innerHTML = `<dl class="kv" style="margin:0">
-      <dt>目標網路</dt><dd>${esc(c.kind === "demo" ? "展示模式（未連上合約，資料只在本頁模擬）" : `${c.label}（Chain ID ${c.chainId}）`)}</dd>
-      <dt>平台帳戶合約</dt><dd>${c.kind === "demo" ? "—" : explorer ? `<a href="${explorer}" target="_blank" rel="noopener">${esc(b.address)}</a>` : esc(b.address)}</dd>
-      <dt>連線帳號</dt><dd>${me ? esc(me.address) : "尚未連接"}</dd>
-      <dt>帳戶狀態</dt><dd>${b.paused ? `<span style="color:var(--seal)">暫停中（只能提款）</span>` : "正常"}${me?.blacklisted ? `・<span style="color:var(--seal)">此帳號在黑名單中</span>` : ""}</dd>
-    </dl>
-    <div class="actions" style="margin-top:10px">${c.kind === "evm" ? `<button class="btn small primary" type="button" data-action="connect-wallet">${icon("wallet")}${c.account && !c.isLocal ? "重新連接 MetaMask" : "連接 MetaMask"}</button>` : ""}<button class="btn small" type="button" data-action="open-settings">${icon("gear")}網路與合約設定</button>${explorer ? `<a class="btn small" href="${explorer}" target="_blank" rel="noopener">在區塊瀏覽器查看</a>` : ""}</div>`;
-  const matched = Math.abs(b.reserve - b.total) < 1e-9;
+  $("#bankWarn").innerHTML = b.paused || me?.blacklisted ? `<div class="banner" style="margin-bottom:14px">${icon("alert")}<p>${b.paused ? "平台帳戶暫停中：只能提款，暫時不能存款與轉帳。" : ""}${me?.blacklisted ? "此帳號在黑名單中，不能存款、提款、轉帳或付款。" : ""}</p></div>` : "";
   const F = s.kbInfo;
   for (const btn of $$('[data-action="claim"]')) { btn.disabled = !(F.faucetAmount > 0); btn.textContent = F.faucetAmount > 0 ? `領取 ${nf.format(F.faucetAmount)} KB 測試幣` : "水龍頭已關閉"; }
-  $("#bkTotal").textContent = kb(b.total);
-  $("#bkName").textContent = b.name ?? "—";
-  $("#bkReserve").textContent = `${kb(b.reserve)}・${matched ? "帳實相符" : "帳實不符"}`;
   $("#bkMine").textContent = me ? kb(me.bank) : "—";
   $("#bkWallet").textContent = me ? kb(me.kb) : "—";
   $("#bkEscrow").textContent = me ? kb(myEscrow(me.address)) : "—";
@@ -2156,17 +2178,17 @@ function renderBank() {
     qr.innerHTML = ""; qr.dataset.addr = me?.address ?? "";
     if (me && window.QRCode) { try { new QRCode(qr, { text: me.address, width: 120, height: 120, correctLevel: QRCode.CorrectLevel.H }); } catch { /* 略過 */ } }
   }
-  if (!me) { $("#bankLog").innerHTML = `<tr><td colspan="5" class="empty">請先連接錢包或選擇身分</td></tr>`; return; }
+  if (!me) { $("#bankLog").innerHTML = `<tr><td colspan="4" class="empty">請先連接錢包或選擇身分</td></tr>`; return; }
   const rows = s.events.filter((e) => (e.name === "TransferInternal" ? same(e.args.from, me.address) || same(e.args.to, me.address) : (e.name === "Deposit" || e.name === "Withdraw") && same(e.args.user, me.address)))
     .slice(-60).reverse().map((e) => {
       const a = e.args; let type, sign, who = "—";
       if (e.name === "Deposit") { type = "存款（入金）"; sign = "+"; }
       else if (e.name === "Withdraw") { type = "提款至錢包"; sign = "−"; }
-      else if (same(a.from, me.address)) { sign = "−"; if (isMarketAcct(a.to)) type = "交易付款／出價託管"; else { type = "轉出"; who = whoLabel(a.to); } }
-      else { sign = "+"; if (isMarketAcct(a.from)) type = "成交入帳／出價退回"; else { type = "轉入"; who = whoLabel(a.from); } }
-      return `<tr><td class="mono">${e.time ? fmtTime(e.time) : "—"}</td><td>${type}</td><td class="r price" style="color:${sign === "+" ? "var(--good)" : "inherit"}">${sign}${kb(a.amount)}</td><td>${who}</td><td>${txLink(e.txHash)}</td></tr>`;
+      else if (same(a.from, me.address)) { sign = "−"; if (isMarketAcct(a.to)) type = "交易付款／出價託管"; else { type = "轉出"; who = a.to; } }
+      else { sign = "+"; if (isMarketAcct(a.from)) type = "成交入帳／出價退回"; else { type = "轉入"; who = a.from; } }
+      return `<tr><td class="mono">${e.time ? fmtTime(e.time) : "—"}</td><td>${type}${who !== "—" ? `<span class="muted">　${sign === "+" ? "來自" : "給"} ${whoLabel(who)}</span>` : ""}</td><td class="r price" style="color:${sign === "+" ? "var(--good)" : "inherit"}">${sign}${kb(a.amount)}</td><td>${txLink(e.txHash)}</td></tr>`;
     });
-  $("#bankLog").innerHTML = rows.join("") || `<tr><td colspan="5" class="empty">尚無帳戶紀錄，可先領取測試幣並存入平台帳戶</td></tr>`;
+  $("#bankLog").innerHTML = rows.join("") || `<tr><td colspan="4" class="empty">尚無帳戶紀錄，可先領取測試幣並存入平台帳戶</td></tr>`;
 }
 // 【白話】台幣入金頁：左邊填單，右邊櫃台狀態；下面是「我的入金單」；出納登入時多一區審核待處理的單（可輸入末五碼核對雜湊）
 function updateTwdQuote() {
@@ -2179,9 +2201,7 @@ function renderTwd() {
   const s = app.snap, D = s.desk, me = s.me, c = app.chain;
   $("#twdMissing").innerHTML = D.available ? "" : `<div class="banner" style="margin-bottom:14px">${icon("alert")}<p>這個部署還沒有台幣入金櫃台合約。請用新版 <span class="mono">scripts/deploy.ts</span> 重新部署，或在「網路與合約設定」填入 KinmenTwdDesk 地址。</p></div>`;
   $("#twdSubmit").disabled = !D.available || D.paused;
-  $("#twdMode").innerHTML = c.kind === "demo"
-    ? `<div class="banner" style="margin-bottom:14px">${icon("alert")}<p><b>目前是展示模式，入金單沒有上鏈。</b>資料只存在這台電腦的瀏覽器裡（換電腦或清除資料就不見），表格中的交易編號標成「模擬」。部署到 Sepolia 後，每次送單、確認入帳、退件都是一筆真正的區塊鏈交易，可以點連結到 Etherscan 查證。</p></div>`
-    : `<div class="card card-pad" style="margin-bottom:14px;font-size:13px">鏈上模式：${esc(c.label)}。每張入金單的送出與處理都記錄在 KinmenTwdDesk 合約，「鏈上紀錄」欄可查交易。</div>`;
+  $("#twdWarn").innerHTML = `<div class="banner" style="margin-bottom:14px">${icon("alert")}<p><b>專題展示用，不收真的錢，請勿實際匯款。</b>${c.kind === "demo" ? "目前是展示模式，入金單只存在這台電腦的瀏覽器，沒有上鏈。" : `每張入金單都記錄在 ${esc(c.label)} 的 KinmenTwdDesk 合約，「鏈上紀錄」欄可查交易。`}<span class="muted">正式向他人收台幣並發行代幣，須完成 VASP 登記與 KYC。</span></p></div>`;
   if (!D.available) { for (const id of ["#twdMine", "#twdPending", "#twdDone"]) $(id).innerHTML = ""; $("#twdCashier").hidden = true; return; }
   $("#twdBank").innerHTML = `<b>收款帳戶（模擬）</b><br>銀行：金門示範銀行（代碼 000）<br>戶名：${esc(D.name)}<br>帳號：<span class="mono">0000-000-000000</span>　<span class="muted">請勿實際匯款</span>`;
   $("#twdQuick").innerHTML = [1000, 5000, 20000, 50000].map((v) => `<button class="chip" type="button" data-twdq="${v}">${twd(v)}</button>`).join("");
@@ -2193,16 +2213,15 @@ function renderTwd() {
   const doneMine = me ? D.orders.filter((o) => same(o.buyer, me.address) && o.status === 2).map((o) => o.id) : [];
   if (app.twdSeen[seenKey]) for (const id of doneMine) if (!app.twdSeen[seenKey].includes(id)) { const o = D.orders[id - 1]; toast(`您的入金單 #${id} 已入帳：${kb(o.kb)} 已發到錢包`, "ok", 7000); }
   app.twdSeen[seenKey] = doneMine;
-  $("#twdTotal").textContent = twd(D.totalTwd);
-  $("#twdIssued").textContent = kb(D.totalKb);
   const pend = D.orders.filter((o) => o.status === 1);
   const explorer = c.kind === "evm" ? c.explorerAddr?.(D.address) : null;
-  $("#twdInfo").innerHTML = `<dt>名稱</dt><dd>${esc(D.name)}</dd>
-    <dt>合約</dt><dd>${c.kind === "demo" ? "展示模式（本頁模擬）" : explorer ? `<a href="${explorer}" target="_blank" rel="noopener" class="mono">${esc(short(D.address))}</a>` : `<span class="mono">${esc(short(D.address))}</span>`}</dd>
-    <dt>匯率</dt><dd>1 元 = ${nf.format(D.kbPerTwd)} KB</dd>
+  $("#twdInfo").innerHTML = `<dt>匯率</dt><dd>1 元 = ${nf.format(D.kbPerTwd)} KB</dd>
     <dt>單筆金額</dt><dd>${twd(D.minTwd)} ～ ${twd(D.maxTwd)}</dd>
-    <dt>待審核</dt><dd>${pend.length} 張</dd>
-    <dt>狀態</dt><dd>${D.paused ? `<span style="color:var(--seal)">暫停中</span>` : "營業中"}</dd>`;
+    <dt>櫃台</dt><dd>${D.paused ? `<span style="color:var(--seal)">暫停中</span>` : "營業中"}</dd>`;
+  $("#itwdStats").innerHTML = [
+    ["待審核", `${pend.length} 張`, D.paused ? "櫃台暫停中" : "櫃台營業中"], ["累計入帳", twd(D.totalTwd), "已確認的入金單"], ["累計發行", kb(D.totalKb), `匯率 1 元 = ${nf.format(D.kbPerTwd)} KB`],
+    ["合約", c.kind === "demo" ? "展示模式" : explorer ? `<a href="${explorer}" target="_blank" rel="noopener" class="mono">${esc(short(D.address))}</a>` : `<span class="mono">${esc(short(D.address))}</span>`, esc(D.name)],
+  ].map(([k, v, sub]) => `<div class="card stat"><div class="label">${k}</div><div class="v">${v}</div><div class="sub">${sub}</div></div>`).join("");
   const txOf = {};
   for (const e of s.events) {
     if (e.name === "DepositRequested") (txOf[e.args.orderId] = txOf[e.args.orderId] ?? {}).req = e.txHash;
@@ -2212,8 +2231,7 @@ function renderTwd() {
   const st = (o) => `<span class="pill ${TWD_STATUS[o.status]?.[1] ?? "neutral"}">${TWD_STATUS[o.status]?.[0] ?? "—"}</span>${o.status === 3 && o.reason ? `<span class="muted" style="font-size:12px">　${esc(o.reason)}</span>` : ""}`;
   const mine = me ? D.orders.filter((o) => same(o.buyer, me.address)).reverse() : [];
   $("#twdMine").innerHTML = !me ? `<tr><td colspan="7" class="empty">請先連接錢包或選擇身分</td></tr>` : mine.length ? mine.map((o) => `<tr><td class="mono">#${o.id}</td><td class="mono">${fmtTime(o.createdAt)}</td><td class="r price">${twd(o.twd)}</td><td class="r price">${kb(o.kb)}</td><td>${st(o)}</td><td>${txCell(o)}</td><td class="r">${o.status === 1 ? `<button class="btn small" type="button" data-action="twd-cancel" data-id="${o.id}">取消</button>` : o.status === 2 ? `<button class="btn small" type="button" data-action="twd-deposit" data-id="${o.id}" ${me.kb > 0 ? "" : "disabled"}>存入平台帳戶</button>` : ""}</td></tr>`).join("") : `<tr><td colspan="7" class="empty">還沒有入金單</td></tr>`;
-  const showCashier = PORTAL === "issuer" && (D.isCashier || D.isAdmin);
-  $("#twdCashierNote").hidden = PORTAL === "issuer";
+  const showCashier = app.role === "issuer" && (D.isCashier || D.isAdmin);
   $("#twdCashier").hidden = !showCashier;
   if (!showCashier) return;
   $("#twdAdmin").hidden = !D.isAdmin;
@@ -2250,9 +2268,9 @@ function renderTiers() {
   const me = app.snap.me, R = me?.roles ?? [], K = app.snap.kbInfo, D = app.snap.desk;
   const up = K.isMinter || K.isAdmin || D?.isCashier || R.includes("bankAdmin"), mid = R.includes("minter") || R.includes("custodian");
   $("#tierGrid").innerHTML = `
-    <div class="tier ${up ? "on" : ""}"><b>上游｜KB 發行者</b><span>發行與管理 KB、台幣入金審核、市場手續費與暫停、平台帳戶黑名單、合規。</span><span class="muted">網站：KB 發行者後台（本頁）</span></div>
-    <div class="tier ${mid ? "on" : ""}"><b>中游｜倉儲商家</b><span>鑑定真品並入庫鑄造 NFT、核准實體出庫、處理標籤異常凍結。</span><span class="muted">網站：交易網站的「倉儲後台」</span></div>
-    <div class="tier ${!up && !mid && me ? "on" : ""}"><b>下游｜收藏家</b><span>買賣老酒、出價競標、平台帳戶入金與提款、申請台幣入金、感應驗真。</span><span class="muted">網站：交易網站</span></div>`;
+    <div class="tier ${up ? "on" : ""}"><b>上游｜KB 發行者</b><span>發行與管理 KB、台幣入金審核、市場手續費與暫停、平台帳戶黑名單、合規。</span><span class="muted">右上角切換為「KB 發行者」</span></div>
+    <div class="tier ${mid ? "on" : ""}"><b>中游｜倉儲商家</b><span>鑑定真品並入庫鑄造 NFT、核准實體出庫、處理標籤異常凍結。</span><span class="muted">右上角切換為「倉儲商家」</span></div>
+    <div class="tier ${!up && !mid && me ? "on" : ""}"><b>下游｜收藏家</b><span>買賣老酒、出價競標、平台帳戶入金與提款、申請台幣入金、感應驗真。</span><span class="muted">右上角切換為收藏家</span></div>`;
 }
 function renderPlatform() { renderAdmin(); renderTiers(); }
 function renderRegistry() {
@@ -2268,6 +2286,7 @@ function renderRegistry() {
   $("#registryBody").innerHTML = sales.length ? sales.map((x) => `<tr data-token="${x.tokenId}"><td class="mono">${fmtTime(x.time)}</td><td>#${x.tokenId} ${esc(names[x.tokenId] ?? "")}</td><td>${KIND_LABEL[["FixedPrice", "Auction", "Offer"].indexOf(x.kind)] ?? esc(x.kind)}</td><td class="r price">${kb(x.price)}</td><td class="r price">${kb(x.fee)}</td><td>${whoLabel(x.buyer)}</td><td>${whoLabel(x.seller)}</td><td>${link(x.txHash)}</td></tr>`).join("") : `<tr><td colspan="8" class="empty">尚無成交紀錄</td></tr>`;
 }
 async function renderVerifyTools() {
+  const dt = $("#devTools"); if (!dt.dataset.init) { dt.dataset.init = "1"; dt.open = app.chain.kind === "demo"; }
   const opts = app.snap.bottles.filter((b) => b.status !== 3).map((b) => `<option value="${b.tokenId}">#${b.tokenId} ${esc((b.meta?.name ?? b.product.split("｜")[0]).replace(/\s#\d+$/, ""))}</option>`).join("");
   const sel = $("#simBottle"); const v = sel.value;
   if (sel.dataset.sig !== opts) { sel.innerHTML = opts; sel.dataset.sig = opts; if (v) sel.value = v; }
@@ -2276,7 +2295,7 @@ function renderAdmin() {
   const s = app.snap, me = s.me, roles = me?.roles ?? [];
   const has = (r) => roles.includes(r) || (r === "admin" && roles.includes("marketAdmin"));
   const roleNames = { minter: "酒款鑄造（MINTER）", custodian: "倉儲管理（CUSTODIAN）" };
-  $("#adminRoles").innerHTML = me ? Object.entries(roleNames).map(([k, n]) => `<span class="pill ${has(k) ? "good" : "neutral"}">${has(k) ? icon("check") : ""}${n}</span>`).join("") + (roles.length ? "" : `<span class="muted" style="font-size:12.5px">目前帳號沒有管理角色${app.chain.identities ? "，可於右上角切換為管理者" : ""}</span>`) : `<span class="muted">請先連接錢包</span>`;
+  $("#adminRoles").innerHTML = me ? Object.entries(roleNames).map(([k, n]) => `<span class="pill ${has(k) ? "good" : "neutral"}">${has(k) ? icon("check") : ""}${n}</span>`).join("") : `<span class="muted">請先連接錢包</span>`;
   const b = s.bottles, inVault = b.filter((x) => x.status === 1).length, pending = b.filter((x) => x.status === 2).length, frozen = b.filter((x) => x.frozen && x.status !== 3).length;
   $("#adminStats").innerHTML = `
     <div class="card stat"><div class="label">在庫／提領中／凍結</div><div class="v">${inVault}／${pending}／${frozen}</div><div class="sub">已出庫 ${b.filter((x) => x.status === 3).length} 瓶</div></div>
@@ -2568,6 +2587,7 @@ async function handleAction(btn) {
     case "blacklist": { const addr = $("#blAddr").value.trim(); if (!ethers.isAddress(addr)) return toast("請輸入正確的錢包地址", "warn"); return act(btn.dataset.value === "1" ? "列入黑名單" : "解除黑名單", () => c.setBlacklist(addr, btn.dataset.value === "1")); }
     case "open-wallet-qr": return openWalletQr();
     case "open-settings": return openSettings();
+    case "set-role": app.roleOverride = btn.dataset.value; $("#acctMenu").hidden = true; return render();
     case "demo-ff": c.fastForward?.(86400); toast("展示時鐘已前進 1 天，可試著結算競標或觀察出價逾期", "ok"); return refresh();
     case "demo-reset": await c.reset?.(); toast("展示資料已重設", "ok"); return refresh();
     case "claim": return act("領取測試幣", () => c.claim());
@@ -2978,13 +2998,13 @@ function renderReaderState(on, name) {
 }
 
 /* ════════════════════════ 導覽與啟動 ════════════════════════ */
-const VIEWS = PORTAL_VIEWS[PORTAL];
+const views = () => ROLE_VIEWS[app.role ?? "collector"];
 const MTABS = ["items", "activity", "analytics", "about"];
 function setHash(h) { try { if (location.hash !== `#${h}`) history.pushState(null, "", `#${h}`); } catch { /* 部分內嵌環境不允許 */ } }
 // 【白話】切換頁面（市場、酒庫、帳戶、驗真、後台、單瓶頁），同時更新網址的 #hash，讓瀏覽器的上一頁／下一頁和分享連結都能用。
 function switchView(v, opts = {}) {
   if (v === "registry") { v = "market"; app.mtab = "analytics"; }
-  if (!VIEWS.includes(v)) { v = VIEWS[0]; opts = { ...opts, fromHash: false }; } // 這個入口沒有的頁面：導回首頁並更新網址
+  if (!views().includes(v)) { v = views()[0]; opts = { ...opts, fromHash: false }; } // 這個入口沒有的頁面：導回首頁並更新網址
   if (v !== "item") { app.openToken = null; app.offerOpen = false; }
   app.view = v;
   for (const p of $$("[data-viewpanel]")) p.hidden = p.dataset.viewpanel !== v;
@@ -2997,11 +3017,11 @@ function switchView(v, opts = {}) {
 function routeFromHash() {
   const h = location.hash.slice(1);
   const m = h.match(/^item\/(\d+)$/);
-  if (PORTAL === "main" && m && app.snap?.bottles.some((b) => b.tokenId === Number(m[1]))) { app.openToken = Number(m[1]); return switchView("item", { fromHash: true }); }
-  if (PORTAL === "main" && MTABS.includes(h) && h !== "items") { app.mtab = h; return switchView("market", { fromHash: true }); }
-  if (h === "registry") { app.mtab = "analytics"; return switchView("market", { fromHash: true }); }
+  if (views().includes("item") && m && app.snap?.bottles.some((b) => b.tokenId === Number(m[1]))) { app.openToken = Number(m[1]); return switchView("item", { fromHash: true }); }
+  if (views().includes("market") && MTABS.includes(h) && h !== "items") { app.mtab = h; return switchView("market", { fromHash: true }); }
+  if (h === "registry" && views().includes("market")) { app.mtab = "analytics"; return switchView("market", { fromHash: true }); }
   if (h === "market") app.mtab = "items";
-  const target = VIEWS.includes(h) && h !== "item" ? h : VIEWS[0];
+  const target = views().includes(h) && h !== "item" ? h : views()[0];
   return switchView(target, { fromHash: target === h });
 }
 function setTheme(mode) {
@@ -3053,8 +3073,7 @@ function bindEvents() {
     }
     if (ev.key === "Enter" && ev.target.matches("[data-token]")) openBottle(Number(ev.target.dataset.token));
   });
-  for (const id of ["#searchInput", "#sortSelect"]) $(id).addEventListener("input", () => { if (id === "#searchInput") $("#topSearch").value = $("#searchInput").value; renderGrid(); });
-  $("#topSearch").addEventListener("input", () => { $("#searchInput").value = $("#topSearch").value; app.mtab = "items"; if (app.view !== "market") switchView("market"); else renderMarket(); });
+  for (const id of ["#searchInput", "#sortSelect"]) $(id).addEventListener("input", () => renderGrid());
   $("#filters").addEventListener("input", onFilterInput);
   $("#twdAmount").addEventListener("input", updateTwdQuote);
   document.addEventListener("input", (ev) => {
@@ -3067,10 +3086,10 @@ function bindEvents() {
   $("#filters").addEventListener("change", onFilterInput);
   let rsz = null; window.addEventListener("resize", () => { clearTimeout(rsz); rsz = setTimeout(() => { if (app.view === "market" && app.mtab === "analytics") drawSalesChart(); }, 150); });
   $("#qrFile").addEventListener("change", (ev) => { const f = ev.target.files?.[0]; if (f) decodeQrFile(f); ev.target.value = ""; });
-  $("#settingsBtn").addEventListener("click", openSettings);
   $("#kbChip").addEventListener("click", () => switchView("bank"));
   $("#identitySelect").addEventListener("change", (ev) => {
     const c = app.chain;
+    app.roleOverride = null;
     if (c.kind === "demo") { c.account = c.people[ev.target.value].address; } else c.useDev(Number(ev.target.value));
     refresh();
   });
@@ -3080,24 +3099,12 @@ function bindEvents() {
   setInterval(() => { for (const el of $$("[data-countdown]")) el.textContent = countdown(Number(el.dataset.countdown)); }, 1000);
 }
 // 【白話】網頁打開時第一個執行：套用主題 → 綁定按鈕事件 → 判斷要用展示模式還是鏈上模式 → 讀資料 → 依網址開啟對應頁面。
+// 【白話】出納審核、平台帳戶管理、合規設定只屬於發行者，啟動時就搬到發行者的頁面裡
 function setupPortal() {
-  if (PORTAL === "issuer") {
-    document.title = "KB 發行者後台｜金門老酒 RWA";
-    $(".brand-name").innerHTML = `金門老酒 RWA<span class="portal-tag">發行者</span>`;
-    $(".brand").dataset.view = "issuer"; $(".brand").setAttribute("href", "#issuer");
-    $(".top-search").style.display = "none";
-    $(".rail").innerHTML = `<button type="button" data-view="issuer"><svg class="i"><use href="#i-coin"/></svg>發行總覽</button><button type="button" data-view="itwd"><svg class="i"><use href="#i-twd"/></svg>入金審核</button><button type="button" data-view="platform"><svg class="i"><use href="#i-shield"/></svg>平台設定</button><span style="flex:1"></span><a href="index.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--muted);text-decoration:none;padding:10px 0"><svg class="i"><use href="#i-store"/></svg>交易網站</a><button type="button" id="settingsBtn"><svg class="i"><use href="#i-gear"/></svg>設定</button>`;
-    $(".tabbar").innerHTML = `<button type="button" data-view="issuer"><svg class="i"><use href="#i-coin"/></svg>發行</button><button type="button" data-view="itwd"><svg class="i"><use href="#i-twd"/></svg>入金審核</button><button type="button" data-view="platform"><svg class="i"><use href="#i-shield"/></svg>平台</button>`;
-    $(".tabbar").style.gridTemplateColumns = "repeat(3, 1fr)";
-    $("#itwdHost").append($("#twdCashier"));
-    $("#twdCashier").hidden = false;
-    $("#platformHost").append($("#bankAdminCard"), $("#complianceCard"));
-    $("#portalLink").textContent = "← 回到交易網站"; $("#portalLink").setAttribute("href", "index.html");
-    $("#kbChip").style.display = "none";
-    $("#acctAssets").hidden = true;
-  } else {
-    $("#bankAdminCard").hidden = true; $("#complianceCard").hidden = true;
-  }
+  app.role = PORTAL === "issuer" ? "issuer" : "collector";
+  applyRole(app.role);
+  $("#itwdHost").append($("#twdCashier"));
+  $("#platformHost").append($("#bankAdminCard"), $("#complianceCard"));
 }
 async function boot() {
   setupPortal();
@@ -3115,10 +3122,10 @@ async function boot() {
   try { await app.chain.init(); } catch (e) { console.warn(e); if (app.chain.kind === "evm") { app.chain = new DemoChain(); await app.chain.init(); } }
   if (app.chain.kind === "evm" && app.chain.isLocal) app.chain.useDev(2);
   app.chain.on(() => refresh());
+  if (PORTAL === "issuer" && app.chain.kind === "demo") app.chain.account = app.chain.people.ISSUER.address; // issuer.html：直接以發行者身分開啟
   const h0 = location.hash.slice(1);
-  switchView(VIEWS.includes(h0) && h0 !== "item" ? h0 : VIEWS[0], { fromHash: true });
+  switchView(views().includes(h0) && h0 !== "item" ? h0 : views()[0], { fromHash: true });
   await refresh();
-  if (PORTAL === "issuer" && app.chain.kind === "demo" && !same(app.chain.account, app.chain.people.ISSUER.address)) { app.chain.account = app.chain.people.ISSUER.address; await refresh(); }
   routeFromHash();
   const qs = new URLSearchParams(location.search);
   if (qs.has("picc_data") || qs.has("e")) { $("#sunInput").value = location.href; handleSunInput(location.href); }
